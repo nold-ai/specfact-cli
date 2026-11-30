@@ -66,12 +66,16 @@ Options:
 
 Namespace and marketplace: If the manifest has `publisher` or `tier`, the script requires `name` in `namespace/name` form and validates format (`^[a-z][a-z0-9-]*/[a-z][a-z0-9-]+$`).
 
-## Signing (optional)
+## Signing for custom registries
 
-For runtime verification, sign the manifest so the tarball includes integrity metadata:
+Follow your registry's signing policy. To include a signature in the tarball, run
+`scripts/sign-modules.py` before packaging.
 
-- **Environment**: Set `SPECFACT_MODULE_PRIVATE_SIGN_KEY` (inline PEM) and `SPECFACT_MODULE_PRIVATE_SIGN_KEY_PASSPHRASE` if the key is encrypted. Or use `--key-file` and optionally `--passphrase` / `--passphrase-stdin`.
-- **Re-sign after changes**: Run `scripts/sign-modules.py` on the manifest (and bump version if content changed). See [Module signing and key rotation](module-signing-and-key-rotation.md).
+- Set `SPECFACT_MODULE_PRIVATE_SIGN_KEY` for an inline PEM. For an encrypted key, also set
+  `SPECFACT_MODULE_PRIVATE_SIGN_KEY_PASSPHRASE`. To use a key file, pass `--key-file` and,
+  if needed, `--passphrase` or `--passphrase-stdin` to the signer.
+- Bump the module version before signing changed content. See
+  [Module signing and key rotation](module-signing-and-key-rotation.md).
 
 ## GitHub Actions workflow
 
@@ -82,14 +86,20 @@ official marketplace index and its own protected publishing workflow.
 
 ## Release flow summary (bundled modules in specfact-cli)
 
-1. Bump the bundled module `version` in `module-package.yaml`.
-2. Re-sign the changed manifest(s) (for example via `sign-modules.yml` on `dev`/`main`).
-3. Verify signatures locally and in CI.
-4. Push to `dev` and `main` (or merge via PR to those branches) in **specfact-cli**; when signing completes, `publish-modules.yml`
-   may open a PR updating `resources/bundled-module-registry/index.json`.
+1. Bump the bundled module `version` in `module-package.yaml` above the latest version in the bundled cutoff.
+2. Obtain a V2 signature for the changed manifest through the approved signing process. Core's
+   `sign-modules.yml` workflow verifies checked-in manifests and versions.
+3. Verify the signed manifest and merge it to protected `main` through the usual pull request process.
+4. After release review, manually run Core's `publish-modules.yml` from protected `main`. Supply
+   `module_path` and set `publish_module` to `true`. The workflow requires
+   `PRODUCTION_PUBLISH_ENABLED` and `MODULE_PUBLICATION_ENABLED` to be `true` and approval in
+   the `bundled-module-release` environment.
+5. Review the pull request for `resources/bundled-module-registry/index.json` if the workflow opens one.
+   The workflow verifies the published asset before proposing the update.
 
-For **marketplace** bundles maintained in `specfact-cli-modules`, follow that
-repository’s publishing guide and registry PR flow.
+For **marketplace** bundles, dispatch `publish-modules.yml` from protected `main` in
+`specfact-cli-modules`. Follow that repository's publishing guide and registry pull request flow.
+Its `module-signing` environment protects signing with the pinned V2 key.
 
 ## Best practices
 
@@ -98,8 +108,8 @@ repository’s publishing guide and registry PR flow.
 - Before merging to a protected branch such as `main`, run strict verification (same bundle as
   `main` pre-commit and `sign-modules.yml` push verify), e.g. `hatch run verify-modules-signature` or
   `python scripts/verify-modules-signature.py` with the flags in `scripts/module-verify-policy.sh`
-  (`VERIFY_MODULES_STRICT`). On feature or `dev` branches, local pre-commit and PR CI use the relaxed
-  **`VERIFY_MODULES_PR`** bundle (`--skip-checksum-verification`); see
+  (`VERIFY_MODULES_STRICT`). Local pre-commit outside `main` and pull requests targeting `dev`
+  use the relaxed **`VERIFY_MODULES_PR`** bundle (`--skip-checksum-verification`). See
   [Module signing and key rotation](module-signing-and-key-rotation.md). Follow your registry’s policy if stricter.
 - Prefer `--download-base-url` and `--index-fragment` when integrating with a custom registry index.
 

@@ -11,17 +11,18 @@ This runbook defines the repeatable process for signing official workflow bundle
 > Canonical bundle-specific deep guidance now lives in the canonical modules docs site, currently
 > published at `https://modules.specfact.io/`.
 
-## Key Placement
+## Official release keys
 
-Repository/public key path used by CLI verification:
+Core pins the V2 public key at `src/specfact_cli/registry/module-signing-public-next.pem`.
+Bump the module version before signing a new official payload. For marketplace bundles,
+run `publish-modules.yml` manually from protected `main` in `specfact-cli-modules`. The
+workflow checks the pinned public key against the `module-signing` environment before
+using the private key. Core's publishing workflow verifies a checked-in V2 signature.
+See [Publishing modules](publishing-modules.md) for the release steps.
 
-- `resources/keys/module-signing-public.pem` (repository source path)
-
-Runtime key resolution order:
-
-1. Explicit key argument (internal verifier calls)
-2. `SPECFACT_MODULE_PUBLIC_KEY_PEM`
-3. Bundled key file at `resources/keys/module-signing-public.pem` (source) or `specfact_cli/resources/keys/module-signing-public.pem` (installed package)
+For local runtime verification, key lookup checks the explicit verifier argument,
+`SPECFACT_MODULE_PUBLIC_KEY_PEM`, then the bundled V2 key. Core uses the pinned key
+for new official release signatures and approved digests for runtime admission.
 
 Never store private signing keys in the repository.
 
@@ -41,9 +42,9 @@ openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out module-signing
 openssl pkey -in module-signing-private.pem -pubout -out module-signing-public.pem
 ```
 
-## Sign Official Bundles
+## Sign modules for local or custom use
 
-Preferred (strict, with private key):
+Use your own signing key for local packaging or custom registries.
 
 - **Key file**: `--key-file <path>` or set `SPECFACT_MODULE_PRIVATE_SIGN_KEY_FILE` (or legacy `SPECFACT_MODULE_SIGNING_PRIVATE_KEY_FILE`).
 - **Inline PEM**: Set `SPECFACT_MODULE_PRIVATE_SIGN_KEY` (or legacy `SPECFACT_MODULE_SIGNING_PRIVATE_KEY_PEM`) to the PEM string; no file needed. Useful in CI where the key is in a secret.
@@ -75,7 +76,7 @@ Versioning guard:
 - Override exists for exceptional local workflows: `--allow-same-version` (not recommended).
 - Module versions are independent from CLI package version; bump only modules whose payload changed.
 
-Changed-modules automation (recommended for release prep):
+Sign changed modules in a local checkout:
 
 ```bash
 # Bump changed modules by patch and sign only those modules
@@ -112,10 +113,10 @@ Strict verification (checksum + signature required):
 python scripts/verify-modules-signature.py --require-signature
 ```
 
-With explicit public key file:
+Use an explicit public key for a custom module:
 
 ```bash
-python scripts/verify-modules-signature.py --require-signature --public-key-file resources/keys/module-signing-public.pem
+python scripts/verify-modules-signature.py --require-signature --public-key-file path/to/public.pem
 ```
 
 PR / feature-branch parity with pre-commit omit (version bump vs base; defer checksum to CI):
@@ -159,22 +160,16 @@ and local `main` pre-commit. Core keeps verification separate from signing.
 
 1. Generate and protect the replacement key in the signing environment.
 2. Pin its public fingerprint and verify the protected signing challenge.
-3. Authenticate new versioned module payloads with the replacement key and review
-   their archive and tree digests before client admission.
-4. Keep previously reviewed archive digests available for rollback and keep the
-   retired key revoked.
+3. Bump affected module versions. Authenticate the new payloads with the pinned replacement key
+   and review their archive and installed tree digests before Core admits them.
+4. Keep the exact previously authenticated archives and installed tree digests available for rollback.
+   Keep the retired key revoked.
 
-## Revocation Procedure
+## Revocation procedure
 
-If a private key is compromised:
+If a private key is compromised, remove it from official signing and reject it as a
+signature authority. Pin the replacement key before publishing new module versions.
 
-1. Treat all signatures from that key as untrusted.
-2. Generate new keypair immediately.
-3. Replace public key file in repo.
-4. Re-sign all official bundles with new private key.
-5. Merge emergency fix branch and invalidate prior release artifacts operationally.
-
-Current limitation:
-
-- Runtime key-revocation list support is not yet implemented.
-- Revocation is currently handled by rotating the trusted public key and re-signing all bundled manifests.
+Keep an approved historical version available for explicit rollback only when its archive
+and installed tree match the recorded digests. Preserve those exact bytes. Core rejects
+unapproved releases and altered historical artifacts.

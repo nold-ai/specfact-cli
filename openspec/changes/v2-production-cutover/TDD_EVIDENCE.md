@@ -16,6 +16,8 @@
 - The smoke registry reads v2 candidates at their pinned Modules commit, verifies the approved SHA-256 before extraction, and selects committed dependency hashes from the verified staged manifests. The prior-key compatibility tests use the explicit historical bundle versions.
 - The complete direct and console runtime smoke both passed on macOS with real dependency resolution against the offline wheelhouse. The tampered candidate fixture is rejected before its manifest is extracted.
 
+- The hosted Python 3.11 run found one obsolete assertion that prohibited any workflow dispatch. The replacement assertion keeps the compatibility fixture schedule-only and checks that manual release dispatch has only the default-off publication input. All 43 focused security and release-policy tests passed after the repair.
+
 ## Protected before-fix proof
 
 GitHub ran the accepted six selectors on signed tests-only head `1682794a`. All six failed their intended assertions with zero execution errors. The evidence plan records the accepted source mapping and the producer reported red maturity. The hosted artifact ID is `15431094879`, SHA-256 `609b3426f21e27a76078e7d6ba1eecd764f8b5687159db0276efe9d796f29884`.
