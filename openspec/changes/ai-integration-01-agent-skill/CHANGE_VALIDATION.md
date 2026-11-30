@@ -2,7 +2,7 @@
 
 ## Status
 
-**Corrected scope is ready for owner review.**
+The owner approved the corrected scope. Implementation and verification are tracked in [PR #814](https://github.com/nold-ai/specfact-cli/pull/814).
 
 ## Rescope Decision
 
@@ -10,10 +10,17 @@
 - Scope is limited to shared discovery, integrity verification, installation, update, uninstall, and canonical `.agents/skills` export of module-owned skills.
 - The signed modules #434 identity owns preflight and implementation-check workflow content; #253 owns generated instructions; preflight-04 owns external adapter packages.
 
-## Planning Boundary
+## Implementation boundary
 
-- No production code, tests, skill files, exports, module package, manifest, signature, version, plugin, adapter, hook, workflow, or dependency is changed.
-- No `TDD_EVIDENCE.md` exists because implementation has not started.
+The approved planning snapshot defines six requirements. The implementation uses
+the approved design's scope and ownership rules.
+
+- Project and user exports use `.agents/skills/<skill-id>/` relative to the project or the user's home.
+- Skill IDs and asset paths are validated before writes. The selected root contains the inventory and all managed paths.
+- Update and uninstall stop on drift in inventory-owned files. Unrecorded assets remain in place.
+- Signed release approval still applies to the optional preflight and checkpoint workflows.
+
+The mapped and supplemental tests are described in [TDD_EVIDENCE.md](TDD_EVIDENCE.md).
 
 ## Dependency Review
 
@@ -44,4 +51,4 @@
 
 ## Decision
 
-The dispatcher pilot can claim #251 after the owner approves the corrected scope. All implementation tasks remain open.
+The dispatcher claimed #251 with owner approval. Final review and merge remain separate from scope approval.
