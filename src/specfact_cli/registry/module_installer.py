@@ -17,7 +17,7 @@ import tempfile
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
-from typing import Any, NamedTuple, cast
+from typing import Any, cast
 
 import yaml
 from beartype import beartype
@@ -823,18 +823,28 @@ def _managed_module_requires_cutoff(meta: ModulePackageMetadata) -> bool:
 
 def _verify_frozen_module_tree(package_dir: Path, meta: ModulePackageMetadata) -> bool:
     """Match exact published files, with standard caches and install receipts handled separately."""
-    return _verified_frozen_manifests(package_dir, meta) is not None
+    return _verified_frozen_tree(package_dir, meta) is not None
 
 
-class _FrozenTreeFiles(NamedTuple):
-    entries: list[str]
+@dataclass(frozen=True, slots=True)
+class VerifiedModuleFiles:
+    """Relative paths and SHA-256 digests captured by module authentication."""
+
+    digests: dict[str, str]
+    frozen_tree_digest: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class _FrozenTreeFiles:
+    digests: dict[str, str]
     caches: list[Path]
     sources: dict[Path, bytes]
     manifests: dict[str, bytes]
+    digest: str
 
 
 def _frozen_tree_files(package_dir: Path) -> _FrozenTreeFiles:
-    entries: list[str] = []
+    digests: dict[str, str] = {}
     caches: list[Path] = []
     sources: dict[Path, bytes] = {}
     manifests: dict[str, bytes] = {}
@@ -855,20 +865,20 @@ def _frozen_tree_files(package_dir: Path) -> _FrozenTreeFiles:
             manifests[relative] = data
         elif path.suffix in {".py", ".pyw"}:
             sources[path] = data
-        entries.append(f"{relative}:{hashlib.sha256(data).hexdigest()}")
-    return _FrozenTreeFiles(entries, caches, sources, manifests)
+        digests[relative] = hashlib.sha256(data).hexdigest()
+    payload = "\n".join(f"{relative}:{digest}" for relative, digest in digests.items())
+    return _FrozenTreeFiles(digests, caches, sources, manifests, hashlib.sha256(payload.encode()).hexdigest())
 
 
-def _verified_frozen_manifests(package_dir: Path, meta: ModulePackageMetadata) -> dict[str, bytes] | None:
-    """Return the manifest bytes covered by the approved tree digest."""
+def _verified_frozen_tree(package_dir: Path, meta: ModulePackageMetadata) -> _FrozenTreeFiles | None:
+    """Return the captured file digests and manifest bytes covered by the approved tree."""
     try:
         if package_dir.is_symlink() or not package_dir.is_dir():
             return None
-        entries, caches, sources, manifests = _frozen_tree_files(package_dir)
-        digest = hashlib.sha256("\n".join(entries).encode()).hexdigest()
-        if not frozen_tree_matches(meta.name, meta.version, digest):
+        tree = _frozen_tree_files(package_dir)
+        if not frozen_tree_matches(meta.name, meta.version, tree.digest):
             return None
-        return manifests if all(_release_cache_matches(path, package_dir, sources) for path in caches) else None
+        return tree if all(_release_cache_matches(path, package_dir, tree.sources) for path in tree.caches) else None
     except (
         OSError,
         ValueError,
@@ -1249,19 +1259,54 @@ def _filesystem_executable_payload_is_covered(
     return covered == set(snapshot.file_digests)
 
 
-def _verify_frozen_registration(package_dir: Path, meta: ModulePackageMetadata) -> bool:
-    """Check the same registration root before and after comparing verified metadata."""
+def _verified_frozen_registration_files(package_dir: Path, meta: ModulePackageMetadata) -> VerifiedModuleFiles | None:
     try:
         resolved = package_dir.resolve(strict=True)
-        manifests = _verified_frozen_manifests(package_dir, meta)
-        return (
-            manifests is not None
-            and _metadata_matches_authenticated_manifest(meta, manifests)
+        tree = _verified_frozen_tree(package_dir, meta)
+        if (
+            tree is not None
+            and _metadata_matches_authenticated_manifest(meta, tree.manifests)
             and not package_dir.is_symlink()
             and package_dir.resolve(strict=True) == resolved
-        )
+        ):
+            return VerifiedModuleFiles(tree.digests, tree.digest)
     except (OSError, RuntimeError):
-        return False
+        return None
+    return None
+
+
+def _verified_signed_registration_files(
+    package_dir: Path, meta: ModulePackageMetadata, public_key_pem: str
+) -> VerifiedModuleFiles | None:
+    if meta.integrity is None or not meta.integrity.signature or not public_key_pem.strip():
+        return None
+    try:
+        if package_dir.is_symlink() or any(path.is_symlink() for path in package_dir.rglob("*")):
+            return None
+        resolved = package_dir.resolve()
+        snapshot = _filesystem_payload_snapshot(package_dir, resolved)
+        verify_checksum(snapshot.payload, meta.integrity.checksum)
+        verify_signature(snapshot.payload, meta.integrity.signature, public_key_pem)
+        if not _metadata_matches_authenticated_manifest(meta, snapshot.canonical_manifests):
+            return None
+        if not _filesystem_executable_payload_is_covered(package_dir, resolved, snapshot) or package_dir.is_symlink():
+            return None
+        return VerifiedModuleFiles(
+            {path.relative_to(resolved).as_posix(): digest for path, digest in snapshot.file_digests.items()}
+        )
+    except (OSError, ValueError, EOFError, TypeError, SyntaxError, py_compile.PyCompileError):
+        return None
+
+
+@require(lambda package_dir: isinstance(package_dir, Path), "Package directory must be a path")
+@ensure(lambda result: result is None or isinstance(result, VerifiedModuleFiles), "Return only authenticated digests")
+def verified_module_files(
+    package_dir: Path, meta: ModulePackageMetadata, public_key_pem: str
+) -> VerifiedModuleFiles | None:
+    """Authenticate a filesystem module and return its exact covered file digests."""
+    if _managed_module_requires_cutoff(meta):
+        return _verified_frozen_registration_files(package_dir, meta)
+    return _verified_signed_registration_files(package_dir, meta, public_key_pem)
 
 
 @beartype
@@ -1270,24 +1315,7 @@ def _verify_frozen_registration(package_dir: Path, meta: ModulePackageMetadata) 
 @ensure(lambda result: isinstance(result, bool), "Must return a bool")
 def verify_module_artifact_from_filesystem(package_dir: Path, meta: ModulePackageMetadata, public_key_pem: str) -> bool:
     """Verify every filesystem payload file with no unsigned, key-override or receipt fallback."""
-    if _managed_module_requires_cutoff(meta):
-        return _verify_frozen_registration(package_dir, meta)
-    if meta.integrity is None or not meta.integrity.signature or not public_key_pem.strip():
-        return False
-    try:
-        if package_dir.is_symlink() or any(path.is_symlink() for path in package_dir.rglob("*")):
-            return False
-        resolved = package_dir.resolve()
-        snapshot = _filesystem_payload_snapshot(package_dir, resolved)
-        verify_checksum(snapshot.payload, meta.integrity.checksum)
-        verify_signature(snapshot.payload, meta.integrity.signature, public_key_pem)
-        if not _metadata_matches_authenticated_manifest(meta, snapshot.canonical_manifests):
-            return False
-        return (
-            _filesystem_executable_payload_is_covered(package_dir, resolved, snapshot) and not package_dir.is_symlink()
-        )
-    except (OSError, ValueError, EOFError, TypeError, SyntaxError, py_compile.PyCompileError):
-        return False
+    return verified_module_files(package_dir, meta, public_key_pem) is not None
 
 
 def _clear_reinstall_download_cache(module_id: str, logger: Any) -> None:

@@ -1,8 +1,6 @@
-## Scope rescope — 2026-09-20
+## Purpose
 
-Remove the prerequisite on modules #434 for generic skill discovery/install/export. Validate against a bounded module-owned fixture and signed assets where used. Install optional preflight/checkpoint assets only once their own signed release exists. Keep safe writes, identity, collision handling, and inventory; this issue does not author assurance workflow content.
-
-This owner-requested scope amendment takes precedence over conflicting default-workflow or dependency wording below. It changes planning only; runtime policy is unchanged. [Replacement policy](../../../requirements-09-minimal-evidence/proposal.md).
+Provide shared discovery, integrity verification, installation, and canonical export for skills supplied by SpecFact modules. The distribution mechanism preserves the verified assets and their provenance.
 
 ## ADDED Requirements
 
@@ -10,12 +8,13 @@ This owner-requested scope amendment takes precedence over conflicting default-w
 
 The system SHALL discover versioned skill descriptors and assets through the same effective module discovery roots, priority, collision handling, and persisted enablement state used by command registration and `specfact init`, without defining module workflow content in core. Discovery SHALL include workspace modules and existing configured `SPECFACT_MODULES_ROOTS` entries and SHALL exclude disabled modules.
 
-#### Scenario: Signed preflight module exposes a skill
+#### Scenario: Generic discovery and export work before optional publication
 
-- **GIVEN** the stable preflight module is installed and its descriptor identifies `specfact-preflight`
-- **WHEN** skill discovery runs
-- **THEN** the skill is listed with module, version, workflow, compatibility, and content-digest provenance
-- **AND** core does not replace or reinterpret the workflow body.
+- **GIVEN** a bounded module-owned descriptor and asset fixture is available, with signatures where required by policy
+- **AND** the optional preflight and checkpoint assets have yet to be published in a signed release
+- **WHEN** the fixture skill is discovered and exported
+- **THEN** discovery lists the skill with module, version, workflow, compatibility, and content-digest provenance
+- **AND** the canonical export reproduces the verified assets byte for byte without waiting for the optional release.
 
 #### Scenario: Workspace module exposes a skill
 
@@ -91,11 +90,18 @@ Uninstall SHALL remove only inventory-owned files whose current identities match
 
 ### Requirement: Distribution-only ownership
 
-The installer SHALL expose module-owned skills to compatible consumers without executing validators, approving changes, generating preflight seals, or packaging external harness adapters.
+The installer SHALL expose module-owned skills to compatible consumers without executing validators, approving changes, generating preflight seals, or packaging external harness adapters. Generic discovery, installation, and export SHALL work independently of preflight or checkpoint asset releases. Optional preflight and checkpoint assets SHALL be installed only after their own signed publication.
 
 #### Scenario: Preflight skill is installed
 
-- **GIVEN** `specfact-preflight` is exported successfully
+- **GIVEN** `specfact-preflight` is available from its own signed release and is exported successfully
 - **WHEN** installation completes
 - **THEN** the result reports the installed workflow identity and supported invocation metadata
 - **AND** no preflight run or source-artifact edit is triggered.
+
+#### Scenario: Optional assets have yet to be published
+
+- **GIVEN** an optional preflight or checkpoint asset lacks a signed release
+- **WHEN** installation of that asset is requested
+- **THEN** the optional asset is not installed
+- **AND** ordinary verified module-owned skills remain installable.

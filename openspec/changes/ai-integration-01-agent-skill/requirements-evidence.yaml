@@ -1,83 +1,416 @@
-schema_version: "2"
-x-planning-rationale: &planning-rationale "The proposal must make this requirement reviewable before implementation begins."
-x-planning-touchpoints: &planning-touchpoints
-  - id: openspec-source-spec
-    kind: config_file
-    locator: "openspec/changes/ai-integration-01-agent-skill/specs/agent-skill-spec-intelligence/spec.md"
-x-planning-observable: &planning-observable >-
-  Strict OpenSpec validation retains the requirement and its scenarios
-  without claiming implementation or test execution.
+schema_version: '2'
 requirements:
-  openspec:ai-integration-01-agent-skill:agent-skill-spec-intelligence:canonical-agents-skills-export:
-    rationale: *planning-rationale
-    stakeholder_refs: ["nold-ai/specfact-cli#251"]
-    touchpoints: *planning-touchpoints
-    verification_cases:
-      - case_id: AI01-001
-        scenario_id: canonical-agents-skills-export
-        method: inspection
-        intent: "Inspect the canonical agents skills export planning contract before implementation."
-        observable: *planning-observable
-      - case_id: AI01-008
-        scenario_id: canonical-agents-skills-export
-        method: inspection
-        intent: "Inspect absolute-path, parent-traversal, and resolved-root containment rejection before materialization."
-        observable: *planning-observable
-  openspec:ai-integration-01-agent-skill:agent-skill-spec-intelligence:deterministic-install-and-update:
-    rationale: *planning-rationale
-    stakeholder_refs: ["nold-ai/specfact-cli#251"]
-    touchpoints: *planning-touchpoints
-    verification_cases:
-      - case_id: AI01-002
-        scenario_id: deterministic-install-and-update
-        method: inspection
-        intent: "Inspect the deterministic install and update planning contract before implementation."
-        observable: *planning-observable
   openspec:ai-integration-01-agent-skill:agent-skill-spec-intelligence:discover-module-owned-skills:
-    rationale: *planning-rationale
-    stakeholder_refs: ["nold-ai/specfact-cli#251"]
-    touchpoints: *planning-touchpoints
+    rationale: Core distributes verified module-owned bytes without workflow execution.
+    stakeholder_refs:
+    - nold-ai/specfact-cli#251
+    touchpoints:
+    - id: skill-distribution
+      kind: code_symbol
+      locator: src/specfact_cli/skills/discovery.py::discover_skills
     verification_cases:
-      - case_id: AI01-003
-        scenario_id: discover-module-owned-skills
-        method: inspection
-        intent: "Inspect the discover module owned skills planning contract before implementation."
-        observable: *planning-observable
-      - case_id: AI01-007
-        scenario_id: discover-module-owned-skills
-        method: inspection
-        intent: >-
-          Inspect shared effective workspace-root resolution and
-          SPECFACT_MODULES_ROOTS discovery, priority, provenance, and enablement
-          behavior without defining a competing concrete workspace path.
-        observable: *planning-observable
-  openspec:ai-integration-01-agent-skill:agent-skill-spec-intelligence:distribution-only-ownership:
-    rationale: *planning-rationale
-    stakeholder_refs: ["nold-ai/specfact-cli#251"]
-    touchpoints: *planning-touchpoints
+    - case_id: SKILL-001
+      scenario_id: discover-module-owned-skills
+      method: test
+      intent: Exercise generic discovery and export through public CLI with independent
+        signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_generic_discovery_and_export
+    - case_id: SKILL-002
+      scenario_id: discover-module-owned-skills
+      method: test
+      intent: Exercise workspace discovery and enablement through public CLI with
+        independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_workspace_discovery_and_enablement
+    - case_id: SKILL-003
+      scenario_id: discover-module-owned-skills
+      method: test
+      intent: Exercise configured root disabled module through public CLI with independent
+        signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_configured_root_disabled_module
+  openspec:ai-integration-01-agent-skill:agent-skill-spec-intelligence:canonical-agents-skills-export:
+    rationale: Core distributes verified module-owned bytes without workflow execution.
+    stakeholder_refs:
+    - nold-ai/specfact-cli#251
+    touchpoints:
+    - id: skill-distribution
+      kind: code_symbol
+      locator: src/specfact_cli/skills/discovery.py::discover_skills
     verification_cases:
-      - case_id: AI01-004
-        scenario_id: distribution-only-ownership
-        method: inspection
-        intent: "Inspect the distribution only ownership planning contract before implementation."
-        observable: *planning-observable
-  openspec:ai-integration-01-agent-skill:agent-skill-spec-intelligence:safe-uninstall:
-    rationale: *planning-rationale
-    stakeholder_refs: ["nold-ai/specfact-cli#251"]
-    touchpoints: *planning-touchpoints
+    - case_id: SKILL-004
+      scenario_id: canonical-agents-skills-export
+      method: test
+      intent: Exercise canonical project install inventory through public CLI with
+        independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_canonical_project_install_inventory
+    - case_id: SKILL-005
+      scenario_id: canonical-agents-skills-export
+      method: test
+      intent: Exercise user scope uses canonical home through public CLI with independent
+        signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_user_scope_uses_canonical_home
+    - case_id: SKILL-006
+      scenario_id: canonical-agents-skills-export
+      method: test
+      intent: Exercise descriptor paths are contained[parent] through public CLI with
+        independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_descriptor_paths_are_contained[parent]
+    - case_id: SKILL-007
+      scenario_id: canonical-agents-skills-export
+      method: test
+      intent: Exercise descriptor paths are contained[absolute] through public CLI
+        with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_descriptor_paths_are_contained[absolute]
+    - case_id: SKILL-008
+      scenario_id: canonical-agents-skills-export
+      method: test
+      intent: Exercise descriptor paths are contained[nested-parent] through public
+        CLI with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_descriptor_paths_are_contained[nested-parent]
+    - case_id: SKILL-009
+      scenario_id: canonical-agents-skills-export
+      method: test
+      intent: Exercise descriptor paths are contained[windows-parent] through public
+        CLI with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_descriptor_paths_are_contained[windows-parent]
+    - case_id: SKILL-010
+      scenario_id: canonical-agents-skills-export
+      method: test
+      intent: Exercise inventory traversal is rejected through public CLI with independent
+        signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_inventory_traversal_is_rejected
+    - case_id: SKILL-011
+      scenario_id: canonical-agents-skills-export
+      method: test
+      intent: Exercise target symlink is rejected through public CLI with independent
+        signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_target_symlink_is_rejected
+    - case_id: SKILL-012
+      scenario_id: canonical-agents-skills-export
+      method: test
+      intent: Exercise unsafe skill identity[absolute] through public CLI with independent
+        signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_unsafe_skill_identity[absolute]
+    - case_id: SKILL-013
+      scenario_id: canonical-agents-skills-export
+      method: test
+      intent: Exercise unsafe skill identity[parent] through public CLI with independent
+        signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_unsafe_skill_identity[parent]
+    - case_id: SKILL-014
+      scenario_id: canonical-agents-skills-export
+      method: test
+      intent: Exercise unsafe skill identity[nested] through public CLI with independent
+        signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_unsafe_skill_identity[nested]
+    - case_id: SKILL-015
+      scenario_id: canonical-agents-skills-export
+      method: test
+      intent: Exercise unsafe skill identity[windows-parent] through public CLI with
+        independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_unsafe_skill_identity[windows-parent]
+  openspec:ai-integration-01-agent-skill:agent-skill-spec-intelligence:deterministic-install-and-update:
+    rationale: Core distributes verified module-owned bytes without workflow execution.
+    stakeholder_refs:
+    - nold-ai/specfact-cli#251
+    touchpoints:
+    - id: skill-distribution
+      kind: code_symbol
+      locator: src/specfact_cli/skills/discovery.py::discover_skills
     verification_cases:
-      - case_id: AI01-005
-        scenario_id: safe-uninstall
-        method: inspection
-        intent: "Inspect the safe uninstall planning contract before implementation."
-        observable: *planning-observable
+    - case_id: SKILL-016
+      scenario_id: deterministic-install-and-update
+      method: test
+      intent: Exercise reinstall is idempotent through public CLI with independent
+        signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_reinstall_is_idempotent
+    - case_id: SKILL-017
+      scenario_id: deterministic-install-and-update
+      method: test
+      intent: Exercise update preserves user drift through public CLI with independent
+        signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_update_preserves_user_drift
+    - case_id: SKILL-018
+      scenario_id: deterministic-install-and-update
+      method: test
+      intent: Exercise update and verify through public CLI with independent signed
+        bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_update_and_verify
+    - case_id: SKILL-019
+      scenario_id: deterministic-install-and-update
+      method: test
+      intent: Exercise unmanaged skill is not adopted through public CLI with independent
+        signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_unmanaged_skill_is_not_adopted
+    - case_id: SKILL-020
+      scenario_id: deterministic-install-and-update
+      method: test
+      intent: Exercise tampered inventory owner blocks update through public CLI with
+        independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_tampered_inventory_owner_blocks_update
+    - case_id: SKILL-021
+      scenario_id: deterministic-install-and-update
+      method: test
+      intent: Exercise invalid source fails before writes[asset] through public CLI
+        with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_invalid_source_fails_before_writes[asset]
+    - case_id: SKILL-022
+      scenario_id: deterministic-install-and-update
+      method: test
+      intent: Exercise invalid source fails before writes[descriptor] through public
+        CLI with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_invalid_source_fails_before_writes[descriptor]
+    - case_id: SKILL-023
+      scenario_id: deterministic-install-and-update
+      method: test
+      intent: Exercise invalid source fails before writes[unsigned] through public
+        CLI with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_invalid_source_fails_before_writes[unsigned]
+    - case_id: SKILL-024
+      scenario_id: deterministic-install-and-update
+      method: test
+      intent: Exercise invalid source fails before writes[incompatible] through public
+        CLI with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_invalid_source_fails_before_writes[incompatible]
+    - case_id: SKILL-025
+      scenario_id: deterministic-install-and-update
+      method: test
+      intent: Exercise invalid source fails before writes[untrusted] through public
+        CLI with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_invalid_source_fails_before_writes[untrusted]
   openspec:ai-integration-01-agent-skill:agent-skill-spec-intelligence:skill-identity-collisions-fail-closed:
-    rationale: *planning-rationale
-    stakeholder_refs: ["nold-ai/specfact-cli#251"]
-    touchpoints: *planning-touchpoints
+    rationale: Core distributes verified module-owned bytes without workflow execution.
+    stakeholder_refs:
+    - nold-ai/specfact-cli#251
+    touchpoints:
+    - id: skill-distribution
+      kind: code_symbol
+      locator: src/specfact_cli/skills/discovery.py::discover_skills
     verification_cases:
-      - case_id: AI01-006
-        scenario_id: skill-identity-collisions-fail-closed
-        method: inspection
-        intent: "Inspect the skill identity collisions fail closed planning contract before implementation."
-        observable: *planning-observable
+    - case_id: SKILL-026
+      scenario_id: skill-identity-collisions-fail-closed
+      method: test
+      intent: Exercise colliding owners fail closed through public CLI with independent
+        signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_colliding_owners_fail_closed
+  openspec:ai-integration-01-agent-skill:agent-skill-spec-intelligence:safe-uninstall:
+    rationale: Core distributes verified module-owned bytes without workflow execution.
+    stakeholder_refs:
+    - nold-ai/specfact-cli#251
+    touchpoints:
+    - id: skill-distribution
+      kind: code_symbol
+      locator: src/specfact_cli/skills/discovery.py::discover_skills
+    verification_cases:
+    - case_id: SKILL-027
+      scenario_id: safe-uninstall
+      method: test
+      intent: Exercise uninstall preserves unrelated files through public CLI with
+        independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_uninstall_preserves_unrelated_files
+    - case_id: SKILL-028
+      scenario_id: safe-uninstall
+      method: test
+      intent: Exercise uninstall drift is all or nothing through public CLI with independent
+        signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_uninstall_drift_is_all_or_nothing
+  openspec:ai-integration-01-agent-skill:agent-skill-spec-intelligence:distribution-only-ownership:
+    rationale: Core distributes verified module-owned bytes without workflow execution.
+    stakeholder_refs:
+    - nold-ai/specfact-cli#251
+    touchpoints:
+    - id: skill-distribution
+      kind: code_symbol
+      locator: src/specfact_cli/skills/discovery.py::discover_skills
+    verification_cases:
+    - case_id: SKILL-029
+      scenario_id: distribution-only-ownership
+      method: test
+      intent: Exercise signed optional skill is only copied through public CLI with
+        independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_signed_optional_skill_is_only_copied
+    - case_id: SKILL-030
+      scenario_id: distribution-only-ownership
+      method: test
+      intent: Exercise optional unsigned asset does not block ordinary skill through
+        public CLI with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_optional_unsigned_asset_does_not_block_ordinary_skill
+    - case_id: SKILL-031
+      scenario_id: distribution-only-ownership
+      method: test
+      intent: Exercise locally signed optional identity requires publication[specfact-preflight]
+        through public CLI with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_locally_signed_optional_identity_requires_publication[specfact-preflight]
+    - case_id: SKILL-032
+      scenario_id: distribution-only-ownership
+      method: test
+      intent: Exercise locally signed optional identity requires publication[specfact-checkpoint]
+        through public CLI with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_locally_signed_optional_identity_requires_publication[specfact-checkpoint]
+    - case_id: SKILL-033
+      scenario_id: distribution-only-ownership
+      method: test
+      intent: Exercise locally signed optional identity requires publication[specfact-conformance]
+        through public CLI with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_locally_signed_optional_identity_requires_publication[specfact-conformance]
+    - case_id: SKILL-034
+      scenario_id: distribution-only-ownership
+      method: test
+      intent: Exercise locally signed optional identity requires publication[preflight]
+        through public CLI with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_locally_signed_optional_identity_requires_publication[preflight]
+    - case_id: SKILL-035
+      scenario_id: distribution-only-ownership
+      method: test
+      intent: Exercise locally signed optional identity requires publication[checkpoint]
+        through public CLI with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_locally_signed_optional_identity_requires_publication[checkpoint]
+    - case_id: SKILL-036
+      scenario_id: distribution-only-ownership
+      method: test
+      intent: Exercise locally signed optional identity requires publication[conformance]
+        through public CLI with independent signed bytes.
+      observable: Specific CLI result and filesystem assertions enforce provenance,
+        containment and ownership.
+      selector:
+        runner: pytest
+        node_id: tests/unit/skills/test_module_skills.py::test_locally_signed_optional_identity_requires_publication[conformance]

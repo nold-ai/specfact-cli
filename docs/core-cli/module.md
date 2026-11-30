@@ -55,6 +55,22 @@ specfact module <subcommand> [OPTIONS]
 |---------|-------------|
 | `alias` | Manage command aliases (map name to namespaced module) |
 
+### Agent skills
+
+| Command | Description |
+|---------|-------------|
+| `skill list` | List verified module-owned skills and report rejected descriptors |
+| `skill list --installed` | List inventories and report local drift |
+| `skill install <skill-id>` | Install a verified skill to the canonical directory |
+| `skill export <skill-id>` | Copy verified bytes and write the same inventory as install |
+| `skill update <skill-id>` | Refresh verified assets when the installed bytes match the inventory |
+| `skill verify <skill-id>` | Check installed files against their inventory digests |
+| `skill uninstall <skill-id>` | Remove inventory-owned files that match their digests |
+
+Skill commands take `--project` for module discovery. The default is the current
+directory. Commands that read installed files or write assets take
+`--scope project|user`. See [Install module-owned agent skills](/module-system/installing-modules/#install-module-owned-agent-skills).
+
 ## Common Workflows
 
 ### Install a module from the marketplace

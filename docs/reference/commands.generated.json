@@ -1442,6 +1442,7 @@
       "remove-registry",
       "search",
       "show",
+      "skill",
       "uninstall",
       "upgrade"
     ]
@@ -1755,6 +1756,163 @@
     "owner_repo": "nold-ai/specfact-cli",
     "short_help": "",
     "source": "specfact_cli.modules.module_registry.src.commands:app",
+    "subcommands": []
+  },
+  {
+    "arguments": [],
+    "bare_invocation": "requires-subcommand",
+    "command": "specfact module skill",
+    "deprecated": false,
+    "hidden": false,
+    "install_prerequisite": "Install specfact-cli.",
+    "options": [
+      "--install-completion",
+      "--show-completion"
+    ],
+    "owner_package": "core",
+    "owner_repo": "nold-ai/specfact-cli",
+    "short_help": "",
+    "source": "specfact_cli.skills.commands:app",
+    "subcommands": [
+      "export",
+      "install",
+      "list",
+      "uninstall",
+      "update",
+      "verify"
+    ]
+  },
+  {
+    "arguments": [
+      {
+        "name": "SKILL_ID",
+        "nargs": 1,
+        "required": true
+      }
+    ],
+    "bare_invocation": "executes",
+    "command": "specfact module skill export",
+    "deprecated": false,
+    "hidden": false,
+    "install_prerequisite": "Install specfact-cli.",
+    "options": [
+      "--project",
+      "--scope"
+    ],
+    "owner_package": "core",
+    "owner_repo": "nold-ai/specfact-cli",
+    "short_help": "",
+    "source": "specfact_cli.skills.commands:app",
+    "subcommands": []
+  },
+  {
+    "arguments": [
+      {
+        "name": "SKILL_ID",
+        "nargs": 1,
+        "required": true
+      }
+    ],
+    "bare_invocation": "executes",
+    "command": "specfact module skill install",
+    "deprecated": false,
+    "hidden": false,
+    "install_prerequisite": "Install specfact-cli.",
+    "options": [
+      "--project",
+      "--scope"
+    ],
+    "owner_package": "core",
+    "owner_repo": "nold-ai/specfact-cli",
+    "short_help": "",
+    "source": "specfact_cli.skills.commands:app",
+    "subcommands": []
+  },
+  {
+    "arguments": [],
+    "bare_invocation": "executes",
+    "command": "specfact module skill list",
+    "deprecated": false,
+    "hidden": false,
+    "install_prerequisite": "Install specfact-cli.",
+    "options": [
+      "--installed",
+      "--project",
+      "--scope"
+    ],
+    "owner_package": "core",
+    "owner_repo": "nold-ai/specfact-cli",
+    "short_help": "",
+    "source": "specfact_cli.skills.commands:app",
+    "subcommands": []
+  },
+  {
+    "arguments": [
+      {
+        "name": "SKILL_ID",
+        "nargs": 1,
+        "required": true
+      }
+    ],
+    "bare_invocation": "executes",
+    "command": "specfact module skill uninstall",
+    "deprecated": false,
+    "hidden": false,
+    "install_prerequisite": "Install specfact-cli.",
+    "options": [
+      "--project",
+      "--scope"
+    ],
+    "owner_package": "core",
+    "owner_repo": "nold-ai/specfact-cli",
+    "short_help": "",
+    "source": "specfact_cli.skills.commands:app",
+    "subcommands": []
+  },
+  {
+    "arguments": [
+      {
+        "name": "SKILL_ID",
+        "nargs": 1,
+        "required": true
+      }
+    ],
+    "bare_invocation": "executes",
+    "command": "specfact module skill update",
+    "deprecated": false,
+    "hidden": false,
+    "install_prerequisite": "Install specfact-cli.",
+    "options": [
+      "--project",
+      "--scope"
+    ],
+    "owner_package": "core",
+    "owner_repo": "nold-ai/specfact-cli",
+    "short_help": "",
+    "source": "specfact_cli.skills.commands:app",
+    "subcommands": []
+  },
+  {
+    "arguments": [
+      {
+        "name": "SKILL_ID",
+        "nargs": 1,
+        "required": true
+      }
+    ],
+    "bare_invocation": "executes",
+    "command": "specfact module skill verify",
+    "deprecated": false,
+    "hidden": false,
+    "install_prerequisite": "Install specfact-cli.",
+    "options": [
+      "--project",
+      "--scope"
+    ],
+    "owner_package": "core",
+    "owner_repo": "nold-ai/specfact-cli",
+    "short_help": "",
+    "source": "specfact_cli.skills.commands:app",
     "subcommands": []
   },
   {

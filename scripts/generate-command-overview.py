@@ -25,6 +25,7 @@ LLMS_PATH = REPO_ROOT / "llms.txt"
 CORE_APP_MOUNTS = (
     ("specfact_cli.modules.init.src.commands", "app", ("specfact", "init"), "core"),
     ("specfact_cli.modules.module_registry.src.commands", "app", ("specfact", "module"), "core"),
+    ("specfact_cli.skills.commands", "app", ("specfact", "module", "skill"), "core"),
     ("specfact_cli.modules.upgrade.src.commands", "app", ("specfact", "upgrade"), "core"),
 )
 MODULE_APP_MOUNTS = (

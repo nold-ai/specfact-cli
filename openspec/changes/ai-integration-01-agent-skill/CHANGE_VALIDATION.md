@@ -2,7 +2,7 @@
 
 ## Status
 
-**PROPOSAL READY; IMPLEMENTATION NOT STARTED.**
+The owner approved the corrected scope. Implementation and verification are tracked in [PR #814](https://github.com/nold-ai/specfact-cli/pull/814).
 
 ## Rescope Decision
 
@@ -10,10 +10,17 @@
 - Scope is limited to shared discovery, integrity verification, installation, update, uninstall, and canonical `.agents/skills` export of module-owned skills.
 - The signed modules #434 identity owns preflight and implementation-check workflow content; #253 owns generated instructions; preflight-04 owns external adapter packages.
 
-## Planning Boundary
+## Implementation boundary
 
-- No production code, tests, skill files, exports, module package, manifest, signature, version, plugin, adapter, hook, workflow, or dependency is changed.
-- No `TDD_EVIDENCE.md` exists because implementation has not started.
+The approved planning snapshot defines six requirements. The implementation uses
+the approved design's scope and ownership rules.
+
+- Project and user exports use `.agents/skills/<skill-id>/` relative to the project or the user's home.
+- Skill IDs and asset paths are validated before writes. The selected root contains the inventory and all managed paths.
+- Update and uninstall stop on drift in inventory-owned files. Unrecorded assets remain in place.
+- Signed release approval still applies to the optional preflight and checkpoint workflows.
+
+The mapped and supplemental tests are described in [TDD_EVIDENCE.md](TDD_EVIDENCE.md).
 
 ## Dependency Review
 
@@ -22,15 +29,20 @@
 - Native downstream verified: core [#253](https://github.com/nold-ai/specfact-cli/issues/253).
 - GitHub readback verified the retained User Story parent #372, project `SpecFact CLI` / `Todo`, assignee `djm81`, and the required labels.
 
-## Current planning validation — 2026-09-20
+## Scope amendment validation on 2026-11-30
 
-Strict OpenSpec validation and scoped Markdown checks pass for the amended plan.
-Proposal, design, tasks and this dependency review agree: #434 does not block
-ordinary skill distribution; its optional assets require their signed publication.
-This is planning validation, not implementation readiness or CI-gate success;
-current Requirements/authority CI failures remain recorded on PR #741.
+- Strict validation on `origin/dev` at `489949c2` exited 1 because the
+  scope amendment was outside the requirements section and would be dropped
+  during archival.
+- Strict validation passed after moving the existing scope into the spec.
+  Generic discovery, installation, and export can proceed independently.
+  Optional preflight and checkpoint assets require their own signed publication.
+- A disposable archive promoted the purpose and all six requirements with their
+  scenarios. Strict validation of the resulting canonical spec passed.
+- GitHub confirmed #251 is open and Todo, with parent #372, the expected labels
+  and assignee, and no open blockers or linked implementation PR. It blocks #253.
 
-## Historical validation — 2026-08-25
+## Historical validation on 2026-08-25
 
 - `openspec status --change ai-integration-01-agent-skill --json`: PASS on 2026-08-25; all required proposal artifacts reported complete.
 - `openspec validate ai-integration-01-agent-skill --strict`: PASS on 2026-08-25.
@@ -39,4 +51,4 @@ current Requirements/authority CI failures remain recorded on PR #741.
 
 ## Decision
 
-The rescope is decision-complete and ready for a planning-only PR. Implementation remains explicitly unstarted.
+The dispatcher claimed #251 with owner approval. Final review and merge remain separate from scope approval.
