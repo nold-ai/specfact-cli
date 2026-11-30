@@ -49,7 +49,9 @@ class SkillFixture:
         self.root = root
         self.key = key
 
-    def publish(self, publication: SkillPublication = SkillPublication()) -> Path:
+    def publish(self, publication: SkillPublication | None = None) -> Path:
+        if publication is None:
+            publication = SkillPublication()
         module = publication.module
         skill_id = publication.skill_id
         version = publication.version
