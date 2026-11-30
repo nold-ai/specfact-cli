@@ -208,7 +208,7 @@ upstream intent-engineering product.
 
 | Order | Change | Issue | Positioning | Blocked by |
 |---:|---|---|---|---|
-| 1 | `ai-integration-01-agent-skill` | [#251](https://github.com/nold-ai/specfact-cli/issues/251) | Discover, verify, install, update, uninstall, and canonically export module-owned skills under `.agents/skills`; no workflow-content ownership | bounded module-owned descriptor/asset fixtures; optional #434 assets only after their own release |
+| 1 | `ai-integration-01-agent-skill` | [#251](https://github.com/nold-ai/specfact-cli/issues/251) | Verified module-owned skill distribution merged to `dev` in [#814](https://github.com/nold-ai/specfact-cli/pull/814) | Optional #434 assets require their own signed publication |
 | 2 | `ai-integration-03-instruction-files` | [#253](https://github.com/nold-ai/specfact-cli/issues/253) | Generate compact AGENTS/OpenSpec/Spec Kit and harness gate references; no validation logic or adapter packaging | ai-integration-01 |
 | 3 | `ai-integration-02-mcp-server` | [#252](https://github.com/nold-ai/specfact-cli/issues/252) | Later thin adapter with 2-3 validation tools only | CLI pull from ai-integration-01 |
 
@@ -347,7 +347,7 @@ and requires a complete rerun.
 
 ### Wave 4 - AI IDE validation loop
 
-- `ai-integration-01-agent-skill` uses bounded module-owned descriptor/asset fixtures; optional preflight assets are integrated only after their own signed release.
+- [#251](https://github.com/nold-ai/specfact-cli/issues/251) delivered the [module-owned skill distribution contract](specs/agent-skill-spec-intelligence/spec.md) to `dev` through [#814](https://github.com/nold-ai/specfact-cli/pull/814). #253 consumes its canonical descriptor and export layout. Optional preflight assets require their own signed publication. The [implementation CI](https://github.com/nold-ai/specfact-cli/actions/runs/46518883387) passed. The OpenSpec CLI validated and archived the change. The implementation worktree was removed after its evidence was retained.
 - `ai-integration-03-instruction-files` after canonical installation/export is released.
 - Dogfooding slice: run review on a real repo, emit JSON evidence, identify
   AI-bloat findings, hand remediation packets to an AI IDE, rerun review, and
