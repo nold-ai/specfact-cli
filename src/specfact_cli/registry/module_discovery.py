@@ -39,6 +39,7 @@ class _DiscoveryRootOptions:
     include_legacy_roots: bool | None = None
     project_base_path: Path | None = None
     include_shadowed_duplicates: bool = False
+    report_shadowing: bool = True
 
 
 @dataclass
@@ -170,13 +171,14 @@ def _merge_discovered_entry(
     package_dir: Path,
     metadata: ModulePackageMetadata,
     state: _DiscoveryMergeState,
-    include_shadowed_duplicates: bool,
+    options: _DiscoveryRootOptions,
 ) -> None:
     module_name = metadata.name
     if module_name in state.seen_by_name:
         existing = state.seen_by_name[module_name]
-        _maybe_warn_user_shadowed_by_project(module_name, source, package_dir, existing)
-        if include_shadowed_duplicates:
+        if options.report_shadowing:
+            _maybe_warn_user_shadowed_by_project(module_name, source, package_dir, existing)
+        if options.include_shadowed_duplicates:
             state.discovered.append(
                 DiscoveredModule(
                     package_dir=package_dir,
@@ -184,7 +186,7 @@ def _merge_discovered_entry(
                     source=source,
                 )
             )
-        if source in {"user", "marketplace", "custom"}:
+        if options.report_shadowing and source in {"user", "marketplace", "custom"}:
             state.logger.debug(
                 "Module '%s' from %s at '%s' is shadowed by higher-priority source %s at '%s'.",
                 module_name,
@@ -226,7 +228,7 @@ def _discover_modules(options: _DiscoveryRootOptions) -> list[DiscoveredModule]:
                 package_dir,
                 metadata,
                 merge_state,
-                options.include_shadowed_duplicates,
+                options,
             )
 
     return discovered
@@ -262,11 +264,14 @@ def discover_all_modules_for_project(base_path: Path | None = None) -> list[Disc
 
 @beartype
 @ensure(lambda result: isinstance(result, list), "Discovery result must be a list")
-def discover_all_modules_for_project_with_shadowed(base_path: Path | None = None) -> list[DiscoveredModule]:
-    """Discover modules for a project path and retain lower-priority shadowed duplicates."""
+def discover_all_modules_for_project_with_shadowed(
+    base_path: Path | None = None, *, report_shadowing: bool = True
+) -> list[DiscoveredModule]:
+    """Retain ordered candidates and optionally report metadata-only shadowing."""
     return _discover_modules(
         _DiscoveryRootOptions(
             project_base_path=base_path,
             include_shadowed_duplicates=True,
+            report_shadowing=report_shadowing,
         )
     )

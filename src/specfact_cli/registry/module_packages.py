@@ -18,6 +18,7 @@ import site
 import sys
 import sysconfig
 import tempfile
+from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
 from pathlib import Path
@@ -1581,15 +1582,17 @@ def _verified_project_bundle_root(package_dir: Path, meta: Any) -> bool:
         return False
 
 
-def _package_registration_allowed(package_dir: Path, meta: Any, category_grouping_enabled: bool, logger: Any) -> bool:
-    """Reject root claims before package registration or lazy import side effects."""
+@ensure(lambda result: result is None or isinstance(result, str), "Return the command authority rejection, if any")
+def module_command_authority_error(
+    package_dir: Path, meta: ModulePackageMetadata, category_grouping_enabled: bool
+) -> str | None:
+    """Check command root authority without importing code or logging a rejection."""
     if any(command in CORE_NAMES for command in meta.commands) and not _is_under_directory(
         package_dir, get_modules_root()
     ):
-        logger.warning("Module '%s' cannot supply permanent core commands.", meta.name)
-        return False
+        return f"Module '{meta.name}' cannot supply permanent core commands."
     if meta.source != "project":
-        return True
+        return None
     category_capability = (
         meta.category is not None
         or _resolved_bundle_name(meta) in {f"specfact-{category}" for category in CATEGORY_TO_GROUP_COMMAND}
@@ -1597,13 +1600,21 @@ def _package_registration_allowed(package_dir: Path, meta: Any, category_groupin
     )
     if category_capability:
         if _verified_project_bundle_root(package_dir, meta):
-            return True
-        logger.warning("Workspace module '%s' lacks verified official category-root authority.", meta.name)
-        return False
+            return None
+        return f"Workspace module '{meta.name}' lacks verified official category-root authority."
     if category_grouping_enabled:
-        logger.warning("Skipping category-less workspace module '%s' in grouped mode.", meta.name)
-        return False
-    return True
+        return f"Skipping category-less workspace module '{meta.name}' in grouped mode."
+    return None
+
+
+@ensure(lambda result: result is None or isinstance(result, str), "Return the schema compatibility rejection, if any")
+def module_schema_compatibility_error(meta: ModulePackageMetadata) -> str | None:
+    """Check the ProjectBundle schema declared in package metadata."""
+    return (
+        None
+        if _check_schema_compatibility(meta.schema_version, CURRENT_PROJECT_SCHEMA_VERSION)
+        else f"schema version {meta.schema_version} required, current is {CURRENT_PROJECT_SCHEMA_VERSION}"
+    )
 
 
 def _register_commands_for_package(
@@ -1630,12 +1641,13 @@ def _package_local_registration_eligible(
     if not _check_core_compatibility(meta, cli_version):
         integrity_ctx.skipped.append((meta.name, f"requires {meta.core_compatibility}, cli is {cli_version}"))
         return False
-    if not _check_schema_compatibility(meta.schema_version, CURRENT_PROJECT_SCHEMA_VERSION):
-        integrity_ctx.skipped.append(
-            (meta.name, f"schema version {meta.schema_version} required, current is {CURRENT_PROJECT_SCHEMA_VERSION}")
-        )
+    schema_error = module_schema_compatibility_error(meta)
+    if schema_error is not None:
+        integrity_ctx.skipped.append((meta.name, schema_error))
         return False
-    if not _package_registration_allowed(package_dir, meta, category_grouping_enabled, integrity_ctx.logger):
+    authority_error = module_command_authority_error(package_dir, meta, category_grouping_enabled)
+    if authority_error is not None:
+        integrity_ctx.logger.warning("%s", authority_error)
         return False
     return _module_integrity_allows_load(package_dir, meta, integrity_ctx)
 
@@ -1719,10 +1731,13 @@ def _selection_at_indices(
     )
 
 
-def _dependency_registration_selection(
-    packages: list[tuple[Path, ModulePackageMetadata]], enabled_map: dict[str, bool], ctx: _ModuleIntegrityContext
+@ensure(lambda result: isinstance(result, _RegistrationSelection), "Return the selected copies and their versions")
+def select_eligible_module_packages(
+    packages: list[tuple[Path, ModulePackageMetadata]],
+    enabled_map: dict[str, bool],
+    report_conflicts: Callable[[list[str]], None],
 ) -> _RegistrationSelection:
-    """Reconsider priority copies, refusing only names that oscillate before any effects."""
+    """Select the first dependency-eligible copy from ordered, eligible packages."""
     groups: dict[str, list[tuple[Path, ModulePackageMetadata]]] = {}
     for path, meta in packages:
         groups.setdefault(meta.name, []).append((path, meta))
@@ -1742,8 +1757,7 @@ def _dependency_registration_selection(
         unstable = [name for index, name in enumerate(groups) if len({state[index] for state in cycle}) > 1]
         for name in unstable:
             del groups[name]
-            ctx.skipped.append((name, "conflicting module dependency selection"))
-        ctx.logger.warning("Refusing conflicting module dependency selection: %s", ", ".join(unstable))
+        report_conflicts(unstable)
     return _selection_from_packages([], enabled_map)
 
 
@@ -1760,8 +1774,13 @@ def _registration_packages(
         if enabled_map.get(meta.name, True)
         and _package_local_registration_eligible(path, meta, category_grouping_enabled, integrity_ctx)
     ]
+
+    def report_conflicts(unstable: list[str]) -> None:
+        integrity_ctx.skipped.extend((name, "conflicting module dependency selection") for name in unstable)
+        integrity_ctx.logger.warning("Refusing conflicting module dependency selection: %s", ", ".join(unstable))
+
     while candidates:
-        selection = _dependency_registration_selection(candidates, enabled_map, integrity_ctx)
+        selection = select_eligible_module_packages(candidates, enabled_map, report_conflicts)
         rejected = {
             path
             for path, meta in selection.packages

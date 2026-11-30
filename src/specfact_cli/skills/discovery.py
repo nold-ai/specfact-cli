@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -12,10 +13,17 @@ from packaging.specifiers import SpecifierSet
 from packaging.version import Version
 
 from specfact_cli import __version__
+from specfact_cli.models.module_package import ModulePackageMetadata
 from specfact_cli.registry import module_installer, module_security, official_module_cutoff
-from specfact_cli.registry.module_discovery import DiscoveredModule, discover_all_modules_for_project
+from specfact_cli.registry.bootstrap import get_category_grouping_enabled
+from specfact_cli.registry.module_discovery import DiscoveredModule, discover_all_modules_for_project_with_shadowed
 from specfact_cli.registry.module_installer import VerifiedModuleFiles
-from specfact_cli.registry.module_packages import merge_module_state
+from specfact_cli.registry.module_packages import (
+    merge_module_state,
+    module_command_authority_error,
+    module_schema_compatibility_error,
+    select_eligible_module_packages,
+)
 from specfact_cli.registry.module_state import read_modules_state
 from specfact_cli.skills.models import (
     SkillDescriptor,
@@ -53,6 +61,14 @@ class SkillDiscovery:
 
     skills: list[VerifiedSkill]
     rejected: list[str]
+
+
+def _module_admission_error(module: DiscoveredModule, category_grouping_enabled: bool) -> str | None:
+    metadata = module.metadata
+    schema_error = module_schema_compatibility_error(metadata)
+    if schema_error is not None or not metadata.commands:
+        return schema_error
+    return module_command_authority_error(module.package_dir, metadata, category_grouping_enabled)
 
 
 def _verify_module(module: DiscoveredModule) -> VerifiedModuleFiles:
@@ -134,11 +150,14 @@ def _read_skill(module: DiscoveredModule, verified: VerifiedModuleFiles, descrip
     return VerifiedSkill(inventory, contents)
 
 
-def _discover_module_skills(module: DiscoveredModule) -> SkillDiscovery:
-    descriptor_path = module.package_dir / "skills" / "skills.yaml"
-    if not (descriptor_path.exists() or descriptor_path.is_symlink()):
+def _has_skill_descriptor(module: DiscoveredModule) -> bool:
+    path = module.package_dir / "skills" / "skills.yaml"
+    return path.exists() or path.is_symlink()
+
+
+def _discover_module_skills(module: DiscoveredModule, verified: VerifiedModuleFiles) -> SkillDiscovery:
+    if not _has_skill_descriptor(module):
         return SkillDiscovery([], [])
-    verified = _verify_module(module)
     raw = _read_authenticated_file(module.package_dir, verified, "skills/skills.yaml")
     manifest = SkillManifest.model_validate(yaml.safe_load(raw))
     result = SkillDiscovery([], [])
@@ -151,19 +170,61 @@ def _discover_module_skills(module: DiscoveredModule) -> SkillDiscovery:
     return result
 
 
+def _related_module_names(modules: list[DiscoveredModule], skill_names: set[str]) -> set[str]:
+    dependencies: dict[str, set[str]] = defaultdict(set)
+    for module in modules:
+        metadata = module.metadata
+        dependencies[metadata.name].update(metadata.module_dependencies)
+        dependencies[metadata.name].update(dependency.name for dependency in metadata.module_dependencies_versioned)
+    related = set(skill_names)
+    pending = list(skill_names)
+    while pending:
+        added = dependencies[pending.pop()] - related
+        related.update(added)
+        pending.extend(added)
+    return related
+
+
+def _selected_skill_modules(
+    modules: list[DiscoveredModule], enabled: dict[str, bool], rejected: list[str]
+) -> list[tuple[DiscoveredModule, VerifiedModuleFiles]]:
+    skill_names = {module.metadata.name for module in modules if _has_skill_descriptor(module)}
+    related = _related_module_names(modules, skill_names)
+    grouping = get_category_grouping_enabled()
+    captured: dict[tuple[Path, str], tuple[DiscoveredModule, VerifiedModuleFiles]] = {}
+    packages: list[tuple[Path, ModulePackageMetadata]] = []
+    for module in modules:
+        name = module.metadata.name
+        if name not in related:
+            continue
+        try:
+            admission_error = _module_admission_error(module, grouping)
+            if admission_error is not None:
+                raise ValueError(admission_error)
+            verified = _verify_module(module)
+            captured[module.package_dir, module.source] = (module, verified)
+            packages.append((module.package_dir, module.metadata))
+        except (OSError, ValueError) as exc:
+            rejected.append(f"{name} ({module.package_dir}): {exc}")
+
+    selection = select_eligible_module_packages(
+        packages, enabled, lambda names: rejected.append(f"Conflicting module dependency selection: {', '.join(names)}")
+    )
+    return [captured[path, meta.source] for path, meta in selection.packages if meta.name in skill_names]
+
+
 @ensure(lambda result: isinstance(result, SkillDiscovery), "Discovery includes skills and diagnostics")
 def discover_skills(project: Path) -> SkillDiscovery:
-    """List verified enabled skills using shared root precedence and persisted state."""
-    modules = discover_all_modules_for_project(project)
+    """List skills from each enabled module's first eligible copy."""
+    modules = discover_all_modules_for_project_with_shadowed(project, report_shadowing=False)
     enabled = merge_module_state(
         [(module.metadata.name, module.metadata.version) for module in modules], read_modules_state(), [], []
     )
     result = SkillDiscovery([], [])
-    for module in modules:
-        if not enabled[module.metadata.name]:
-            continue
+    enabled_modules = [module for module in modules if enabled[module.metadata.name]]
+    for module, verified in _selected_skill_modules(enabled_modules, enabled, result.rejected):
         try:
-            discovered = _discover_module_skills(module)
+            discovered = _discover_module_skills(module, verified)
             result.skills.extend(discovered.skills)
             result.rejected.extend(discovered.rejected)
         except (OSError, ValueError, yaml.YAMLError) as exc:

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import json
 import os
 from pathlib import Path
 from types import SimpleNamespace
@@ -174,3 +175,60 @@ def test_failed_rollback_retains_prior_owned_bytes(
     assert attempted_links == [new_contents, SKILL_BYTES]
     backups = list(directory.parent.glob(".specfact-skill-*/previous/SKILL.md"))
     assert [backup.read_bytes() for backup in backups] == [SKILL_BYTES]
+
+
+@pytest.mark.parametrize("rejection", ["integrity", "compatibility", "schema version", "dependency", "authority"])
+def test_skill_discovery_uses_next_eligible_copy(
+    publisher: SkillFixture, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, rejection: str
+) -> None:
+    from specfact_cli.registry import module_discovery
+
+    fallback = publisher.publish()
+    expected_source = "custom"
+    if rejection == "integrity":
+        expected_source = "user"
+        monkeypatch.setattr(module_discovery, "USER_MODULES_ROOT", publisher.root)
+        monkeypatch.delenv("SPECFACT_MODULES_ROOTS")
+    publisher.root = tmp_path / ".specfact" / "modules"
+    primary = publisher.publish(SkillPublication(version="2.0.0", content=b"Higher-priority fixture.\n"))
+    if rejection == "integrity":
+        (primary / "skills" / "fixture-skill" / "SKILL.md").write_bytes(b"Changed after signing.\n")
+    else:
+        manifest = yaml.safe_load((primary / "module-package.yaml").read_bytes())
+        del manifest["integrity"]
+        changes = {
+            "compatibility": {"core_compatibility": ">=99"},
+            "schema version": {"schema_version": "incompatible-schema"},
+            "dependency": {"module_dependencies": ["fixture/missing-provider"]},
+            "authority": {"category": "core", "commands": ["module"]},
+        }
+        manifest.update(changes[rejection])
+        publisher._sign(primary, manifest)
+
+    listed = _run(tmp_path, "list")
+    _success(listed)
+    assert listed.stdout.strip(), listed.output
+    row = json.loads(listed.stdout)
+    assert row["package_dir"] == str(fallback) and row["source"] == expected_source
+    assert row["module_version"] == "1.0.0"
+    _success(_run(tmp_path, "install", "fixture-skill"))
+    assert (_installed(tmp_path) / "SKILL.md").read_bytes() == SKILL_BYTES
+
+
+def test_eligible_primary_with_no_skill_does_not_expose_shadowed_assets(
+    publisher: SkillFixture, tmp_path: Path
+) -> None:
+    publisher.publish()
+    publisher.root = tmp_path / ".specfact" / "modules"
+    primary = publisher.publish(SkillPublication(version="2.0.0"))
+    (primary / "skills" / "skills.yaml").unlink()
+    manifest = yaml.safe_load((primary / "module-package.yaml").read_bytes())
+    del manifest["integrity"]
+    publisher._sign(primary, manifest)
+
+    listed = _run(tmp_path, "list")
+    _success(listed)
+    assert "fixture-skill" not in listed.output
+    rejected = _run(tmp_path, "install", "fixture-skill")
+    assert rejected.exit_code and "No verified skill fixture-skill" in rejected.output
+    assert not _installed(tmp_path).exists()

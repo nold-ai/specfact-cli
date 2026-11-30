@@ -84,4 +84,44 @@ specfact code review run --json --out .specfact/code-review.json \
   scripts/generate-command-overview.py tests/unit/skills/*.py
 ```
 
+## Installed-copy fallback
+
+On signed head `ea629667f8b98c671ec80051f86495210bcab286`, five public CLI
+controls either listed no skill or reported the wrong source. They supplied a
+higher-priority copy that was tampered with or incompatible with the core,
+schema, module dependency, or command authority rules. A signed primary with
+no descriptor correctly kept its precedence. A separate local run also
+caught an early metadata-only shadowing warning in JSON output when a
+verified user copy won.
+
+Skill discovery now retains ordered candidates through module eligibility
+and reuses registration's dependency selection. Command authority applies
+to packages that supply commands. A selected package with an absent or
+incompatible skill descriptor still owns its module identity. The selected
+descriptor and assets remain bound to their authenticated bytes.
+
+The frozen run passed 151 tests with one pre-existing lean-help skip. The
+run included the unmodified mapped tests, the supplemental fallback
+controls, registration eligibility, module discovery and availability,
+version constraints, and installer and path authority tests.
+
+```sh
+.venv/bin/pytest tests/unit/cli/test_lean_help_output.py tests/unit/skills \
+  tests/unit/security/test_package_candidate_eligibility.py \
+  tests/unit/registry/test_module_installer.py tests/unit/registry/test_module_discovery.py \
+  tests/unit/security/test_package_path_link_authority.py \
+  tests/unit/specfact_cli/registry/test_module_availability.py \
+  tests/unit/specfact_cli/registry/test_version_constraints.py -q --no-cov
+```
+
+On 2026-11-30 at 22:36 CET, the scoped review found zero blocking or
+introduced findings. All five reports were in unchanged registry functions.
+
+```sh
+specfact code review run --json --out .specfact/code-review.json \
+  src/specfact_cli/skills/discovery.py src/specfact_cli/registry/bootstrap.py \
+  src/specfact_cli/registry/module_discovery.py src/specfact_cli/registry/module_packages.py \
+  tests/unit/skills/test_module_skill_safety.py
+```
+
 The current full-suite and hosted checks are tracked in [PR #814](https://github.com/nold-ai/specfact-cli/pull/814).
