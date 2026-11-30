@@ -10,6 +10,12 @@
 - The installed Core wheel `0.56.1` has SHA-256 `364ce59e64535192e9dc10822091c48a7bad327707cf02a6c3c3735b7570457b`. Using its packaged production admission records and a local archive mirror, all three modules upgraded from the published `0.55.19` baseline and rolled back to matching historical tree digests. Installer dependency installation was outside this proof. The retired key and unapproved versions failed at every stage, and tampered upgrade archives left the baseline intact.
 - GitHub reported a valid signature for exact Modules artifact commit `e9edacde86f02a99e69a8a89ab7de835bd12f2e7`. All three Core-pinned download URLs returned the original reviewed SHA-256 values.
 
+## Hosted runtime smoke follow-up
+
+- The first hosted implementation run found that runtime smoke and compatibility tests assumed every release lived in the historical fixture checkout. Local reproduction then found that the offline wheelhouse omitted Cryptography, which the admitted Code Review archive declares.
+- The smoke registry reads v2 candidates at their pinned Modules commit, verifies the approved SHA-256 before extraction, and selects committed dependency hashes from the verified staged manifests. The prior-key compatibility tests use the explicit historical bundle versions.
+- The complete direct and console runtime smoke both passed on macOS with real dependency resolution against the offline wheelhouse. The tampered candidate fixture is rejected before its manifest is extracted.
+
 ## Protected before-fix proof
 
 GitHub ran the accepted six selectors on signed tests-only head `1682794a`. All six failed their intended assertions with zero execution errors. The evidence plan records the accepted source mapping and the producer reported red maturity. The hosted artifact ID is `15431094879`, SHA-256 `609b3426f21e27a76078e7d6ba1eecd764f8b5687159db0276efe9d796f29884`.

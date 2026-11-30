@@ -113,10 +113,16 @@ def test_child_seed_installs_the_entire_hash_locked_graph(monkeypatch: pytest.Mo
         return subprocess.CompletedProcess(command, 0, "")
 
     monkeypatch.setattr(smoke, "_run", capture)
-    monkeypatch.setattr(smoke, "_resolve_modules_repo", lambda _configured: tmp_path)
-    monkeypatch.setattr(smoke, "_verify_smoke_fixture", lambda _repo: None)
-    monkeypatch.setattr(smoke, "_frozen_marketplace_requirements", lambda _repo: "reviewed==1.0\n")
-    smoke._seed_frozen_module_dependencies(tmp_path, {"PIP_NO_INDEX": "1"})
+    staged_modules = tmp_path / "registry" / "staging"
+    received_manifests: list[Path] = []
+
+    def requirements_from(manifests: Path) -> str:
+        received_manifests.append(manifests)
+        return "reviewed==1.0\n"
+
+    monkeypatch.setattr(smoke, "_frozen_marketplace_requirements", requirements_from)
+    smoke._seed_frozen_module_dependencies(tmp_path, {"PIP_NO_INDEX": "1"}, staged_modules)
+    assert received_manifests == [staged_modules]
     assert len(commands) == 3
     assert all(
         flag in commands[0] for flag in ("sync", "--frozen", "--all-extras", "--offline", "--no-install-project")
