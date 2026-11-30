@@ -41,7 +41,10 @@ requirements:
       - case_id: AI01-003
         scenario_id: discover-module-owned-skills
         method: inspection
-        intent: "Inspect the discover module owned skills planning contract before implementation."
+        intent: >-
+          Inspect generic discovery and byte-preserving export against a bounded
+          module-owned fixture, including signatures where required, before any
+          optional preflight or checkpoint release.
         observable: *planning-observable
       - case_id: AI01-007
         scenario_id: discover-module-owned-skills
@@ -59,7 +62,9 @@ requirements:
       - case_id: AI01-004
         scenario_id: distribution-only-ownership
         method: inspection
-        intent: "Inspect the distribution only ownership planning contract before implementation."
+        intent: >-
+          Inspect the distribution-only boundary and signed-publication condition
+          for optional preflight and checkpoint assets.
         observable: *planning-observable
   openspec:ai-integration-01-agent-skill:agent-skill-spec-intelligence:safe-uninstall:
     rationale: *planning-rationale

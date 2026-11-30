@@ -2,7 +2,7 @@
 
 ## Status
 
-**PROPOSAL READY; IMPLEMENTATION NOT STARTED.**
+**Corrected scope is ready for owner review.**
 
 ## Rescope Decision
 
@@ -22,15 +22,20 @@
 - Native downstream verified: core [#253](https://github.com/nold-ai/specfact-cli/issues/253).
 - GitHub readback verified the retained User Story parent #372, project `SpecFact CLI` / `Todo`, assignee `djm81`, and the required labels.
 
-## Current planning validation — 2026-09-20
+## Scope amendment validation on 2026-11-30
 
-Strict OpenSpec validation and scoped Markdown checks pass for the amended plan.
-Proposal, design, tasks and this dependency review agree: #434 does not block
-ordinary skill distribution; its optional assets require their signed publication.
-This is planning validation, not implementation readiness or CI-gate success;
-current Requirements/authority CI failures remain recorded on PR #741.
+- Strict validation on `origin/dev` at `489949c2` exited 1 because the
+  scope amendment was outside the requirements section and would be dropped
+  during archival.
+- Strict validation passed after moving the existing scope into the spec.
+  Generic discovery, installation, and export can proceed independently.
+  Optional preflight and checkpoint assets require their own signed publication.
+- A disposable archive promoted the purpose and all six requirements with their
+  scenarios. Strict validation of the resulting canonical spec passed.
+- GitHub confirmed #251 is open and Todo, with parent #372, the expected labels
+  and assignee, and no open blockers or linked implementation PR. It blocks #253.
 
-## Historical validation — 2026-08-25
+## Historical validation on 2026-08-25
 
 - `openspec status --change ai-integration-01-agent-skill --json`: PASS on 2026-08-25; all required proposal artifacts reported complete.
 - `openspec validate ai-integration-01-agent-skill --strict`: PASS on 2026-08-25.
@@ -39,4 +44,4 @@ current Requirements/authority CI failures remain recorded on PR #741.
 
 ## Decision
 
-The rescope is decision-complete and ready for a planning-only PR. Implementation remains explicitly unstarted.
+The dispatcher pilot can claim #251 after the owner approves the corrected scope. All implementation tasks remain open.
