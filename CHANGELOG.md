@@ -10,6 +10,15 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.56.1] - 2026-12-01
+
+### Security
+
+- Admit the reviewed v2-signed Project, Code Review, and Codebase releases by exact archive and installed-tree digests. Preserve the revoked-key rejection and approved historical rollback versions.
+- Require reviewed protected release dispatch and PyPI Trusted Publishing for production Core publication.
+
+---
+
 ## [0.56.0] - 2026-11-30
 
 ### Added

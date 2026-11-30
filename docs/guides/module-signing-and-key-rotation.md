@@ -152,21 +152,17 @@ Canonical flag bundles live in **`scripts/module-verify-policy.sh`** and are sou
   **`main`** use **`VERIFY_MODULES_STRICT`** so unsigned or stale bundled manifests block before the
   release trust boundary. Pushes to **`dev`** use **`VERIFY_MODULES_PUSH_ORCHESTRATOR`** (payload
   checksum + version bump; no `--require-signature` in the `dev` push path).
-- **`sign-modules.yml`** job `verify`: **push** to `dev` or `main` runs **`VERIFY_MODULES_STRICT`**
-  after the auto-sign step. **Pull requests** and **`workflow_dispatch`** use **`VERIFY_MODULES_PR`**.
-
-Strict signatures at the release boundary are enforced by **`pr-orchestrator.yml`**, **`sign-modules.yml`**,
-and local **`main`** pre-commit.
+Strict signatures at the release boundary are enforced by the PR orchestrator
+and local `main` pre-commit. Core keeps verification separate from signing.
 
 ## Rotation Procedure
 
-1. Generate new keypair in secure environment.
-2. Replace `resources/keys/module-signing-public.pem` with new public key.
-3. Re-sign all official bundle manifests with the new private key.
-4. Run verifier locally: `hatch run verify-modules-signature` (equivalent strict flags are in
-   `scripts/module-verify-policy.sh` as `VERIFY_MODULES_STRICT`).
-5. Commit public key + re-signed manifests in one change.
-6. Merge to `dev`, then `main` after CI passes.
+1. Generate and protect the replacement key in the signing environment.
+2. Pin its public fingerprint and verify the protected signing challenge.
+3. Authenticate new versioned module payloads with the replacement key and review
+   their archive and tree digests before client admission.
+4. Keep previously reviewed archive digests available for rollback and keep the
+   retired key revoked.
 
 ## Revocation Procedure
 

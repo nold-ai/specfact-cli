@@ -13,7 +13,7 @@ This guide describes how to package a SpecFact module for registry publishing: v
 
 ## Repository ownership
 
-- `specfact-cli` owns the lean runtime, bundled modules under `src/specfact_cli/modules/`, shared contracts, and CI that **re-signs** those bundles.
+- `specfact-cli` owns the lean runtime, bundled modules under `src/specfact_cli/modules/`, shared contracts, and CI that verifies those bundles.
 - `specfact-cli-modules` owns official workflow bundle payloads, the **marketplace** `registry/index.json`, and publish automation for bundles shipped from that repo.
 
 If you are publishing an official marketplace bundle, work from `nold-ai/specfact-cli-modules`.
@@ -75,23 +75,10 @@ For runtime verification, sign the manifest so the tarball includes integrity me
 
 ## GitHub Actions workflow
 
-`nold-ai/specfact-cli` ships `.github/workflows/publish-modules.yml` for **bundled**
-modules only (re-sign + package + in-repo snapshot). It does **not** open PRs
-against `specfact-cli-modules` or update the marketplace `registry/index.json`.
-
-- **Triggers**: `workflow_run` after **Module Signature Hardening** on `dev`/`main`,
-  `workflow_dispatch` (single module path), and push of tags `*-v*`.
-- **Bundled snapshot**: `resources/bundled-module-registry/index.json` records
-  published versions for CI comparison. When versions advance, the workflow
-  opens a PR **in this repository** (`GITHUB_TOKEN`) updating that file and
-  uploads build artifacts.
-- **Marketplace registry**: Official bundle publishing and `registry/index.json`
-  in `nold-ai/specfact-cli-modules` stay in that repository’s own automation.
-
-Optional signing in CI: add repository secrets such as
-`SPECFACT_MODULE_PRIVATE_SIGN_KEY` and `SPECFACT_MODULE_PRIVATE_SIGN_KEY_PASSPHRASE`.
-Signing must happen before publish so the generated registry artifacts contain current integrity
-metadata.
+Core owns bundled module assets. Its release dispatch requires protected `main`,
+explicit publication consent, the production and module opt-in flags, and review
+in the bundled module release environment. The Modules repository owns the
+official marketplace index and its own protected publishing workflow.
 
 ## Release flow summary (bundled modules in specfact-cli)
 

@@ -733,32 +733,11 @@ def test_module_signature_check_name_is_canonical_across_workflows() -> None:
     assert orchestrator_name == dedicated_name == "Verify Module Signatures"
 
 
-def test_module_signing_remediation_commits_rerun_ci() -> None:
-    """GitHub remediation commits must not suppress the checks that prove signatures are fixed."""
-    sign_modules_raw = SIGN_MODULES.read_text(encoding="utf-8")
-    approval_raw = (REPO_ROOT / ".github" / "workflows" / "sign-modules-on-approval.yml").read_text(encoding="utf-8")
-    for raw in (sign_modules_raw, approval_raw):
-        signing_commit_lines = [
-            line for line in raw.splitlines() if "git commit -m" in line and "chore(modules):" in line
-        ]
-        assert signing_commit_lines, "Expected module-signing remediation commit lines"
-        assert all("[skip ci]" not in line for line in signing_commit_lines)
-
-
-def test_publish_modules_entry_summary_avoids_escaped_fstring_expression() -> None:
-    """Bundled publishing must not use a python -c f-string with shell-escaped quotes."""
-    raw = PUBLISH_MODULES.read_text(encoding="utf-8")
-    assert "PY_ENTRY_SUMMARY=" not in raw
-    assert "python - \"${FRAGMENT}\" <<'PY'" in raw
-    assert "data['id']" in raw
-    assert "data['latest_version']" in raw
-
-
 def test_publish_modules_bundled_snapshot_targets_core_repository() -> None:
     """Bundled snapshot entries for core modules must not inherit the marketplace URL base."""
     raw = PUBLISH_MODULES.read_text(encoding="utf-8")
     expected_base = "BUNDLED_REGISTRY_DOWNLOAD_BASE_URL: https://github.com/nold-ai/specfact-cli/releases/download"
-    assert raw.count(expected_base) == 2
+    assert expected_base in raw
     assert (
         "BUNDLED_REGISTRY_DOWNLOAD_BASE_URL: https://github.com/nold-ai/specfact-cli-modules/releases/download"
         not in raw
@@ -776,19 +755,17 @@ def test_publish_modules_bundled_snapshot_targets_core_repository() -> None:
 
 def _assert_module_release_identity(raw: str) -> None:
     assert 'RELEASE_TAG="${MODULE_SLUG}-v${MODULE_VERSION}"' in raw
-    assert 'RELEASE_TAG="${{ steps.entry.outputs.module_slug }}-v${{ steps.entry.outputs.module_version }}"' in raw
     assert '--download-base-url "${BUNDLED_REGISTRY_DOWNLOAD_BASE_URL}/${RELEASE_TAG}"' in raw
-    assert raw.count('git merge-base --is-ancestor "${SOURCE_SHA}"') >= 2
+    assert 'git merge-base --is-ancestor "${SOURCE_SHA}"' in raw
 
 
 def _assert_module_release_retry_safety(raw: str) -> None:
-    assert raw.count('gh release create "${RELEASE_TAG}"') >= 2
-    assert raw.count('gh release download "${RELEASE_TAG}"') >= 2
+    assert 'gh release create "${RELEASE_TAG}"' in raw
+    assert 'gh release download "${RELEASE_TAG}"' in raw
     assert "scripts/sign-modules.py" not in raw
     assert "SPECFACT_MODULE_PRIVATE_SIGN_KEY" not in raw
-    assert raw.count('git diff --exit-code -- "${MODULE_PATH}"') >= 1
-    assert raw.count('git diff --exit-code -- "${MODULE_DIR}"') >= 1
-    assert raw.count("--verify-tag") >= 2
+    assert 'git diff --exit-code -- "${MODULE_PATH}"' in raw
+    assert "--verify-tag" in raw
     assert '--target "${SOURCE_SHA}"' not in raw
     assert 'git push origin "${SOURCE_SHA}:refs/tags/${RELEASE_TAG}"' in raw
     assert "Release creation did not succeed; verifying an existing immutable release." in raw
@@ -816,15 +793,18 @@ def _assert_publication_source_is_authenticated_first(steps_by_name: dict[str, d
     step_names = list(steps_by_name)
     assert "Authenticate protected source" in step_names
     authentication_index = step_names.index("Authenticate protected source")
-    protected_steps = ("Set up Python", "Install dependencies", "Verify checked-in module manifests (strict policy)")
+    protected_steps = (
+        "Set up Python",
+        "Set up frozen publishing dependencies",
+        "Verify checked-in module manifests (strict policy)",
+    )
     assert all(authentication_index < step_names.index(step) for step in protected_steps)
 
 
 def _assert_candidate_publication_values_are_environment_bound(steps_by_name: dict[str, dict[str, Any]]) -> None:
     run_scripts = "\n".join(str(step.get("run", "")) for step in steps_by_name.values())
     candidate_expressions = (
-        "${{ github.event.inputs.module_path }}",
-        "${{ steps.resolve.outputs.module_path }}",
+        "${{ inputs.module_path }}",
         "${{ steps.entry.outputs.module_id }}",
         "${{ steps.entry.outputs.module_slug }}",
         "${{ steps.entry.outputs.module_version }}",
@@ -836,8 +816,7 @@ def _assert_candidate_publication_values_are_environment_bound(steps_by_name: di
 def _assert_one_validated_module_path_is_reused(steps_by_name: dict[str, dict[str, Any]]) -> None:
     resolver = steps_by_name["Resolve and validate module path"]
     resolver_env = cast(dict[str, str], resolver["env"])
-    assert resolver_env["INPUT_MODULE_PATH"] == "${{ github.event.inputs.module_path }}"
-    assert resolver_env["TAG_MODULE_PATH"] == "${{ steps.resolve.outputs.module_path }}"
+    assert resolver_env["INPUT_MODULE_PATH"] == "${{ inputs.module_path }}"
     resolver_script = str(resolver["run"])
     assert all(
         boundary in resolver_script
