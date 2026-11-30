@@ -374,11 +374,12 @@ def _apply_category_manifest_postprocess(meta: ModulePackageMetadata) -> ModuleP
             meta = normalize_legacy_bundle_group_command(meta)
             validate_module_category_manifest(meta)
             return meta
-        logger = get_bridge_logger(__name__)
-        logger.warning(
-            "Module '%s' has no category field; registration follows source and grouping policy.",
-            meta.name,
-        )
+        if meta.commands:
+            logger = get_bridge_logger(__name__)
+            logger.warning(
+                "Module '%s' has no category field; registration follows source and grouping policy.",
+                meta.name,
+            )
         return meta
     meta = normalize_legacy_bundle_group_command(meta)
     validate_module_category_manifest(meta)
@@ -955,6 +956,8 @@ def _merge_typer_registered_groups(base_app: Any, extension_app: Any, owner_modu
 @beartype
 def _merge_typer_apps(base_app: Any, extension_app: Any, owner_module: str, command_name: str) -> None:
     """Merge extension Typer commands/groups into an existing root Typer app."""
+    if base_app is extension_app:
+        return
     logger = get_bridge_logger(__name__)
     if not hasattr(base_app, "registered_commands") or not hasattr(extension_app, "registered_commands"):
         logger.warning(
@@ -1446,6 +1449,15 @@ def _record_protocol_compliance_result(
         counters.protocol_legacy[0] += 1
 
 
+def _make_category_package_loader(package_dir: Path, module_name: str, cmd_name: str) -> Any:
+    loader = _make_package_loader(package_dir, module_name, cmd_name)
+    if cmd_name != "module" or not _is_under_directory(package_dir, get_modules_root()):
+        return loader
+    from specfact_cli.skills.commands import module_extension_app
+
+    return _make_extending_loader(loader, lambda: module_extension_app, "specfact-core-skills", cmd_name)
+
+
 def _register_command_category_path(
     package_dir: Path,
     meta: Any,
@@ -1455,7 +1467,7 @@ def _register_command_category_path(
     ch = getattr(meta, "command_help", None)
     cmd_help = cast(dict[str, Any], ch) if isinstance(ch, dict) else {}
     help_str = str(cmd_help.get(cmd_name) or f"Module package: {meta.name}")
-    extension_loader = _make_package_loader(package_dir, meta.name, cmd_name)
+    extension_loader = _make_category_package_loader(package_dir, meta.name, cmd_name)
     cmd_meta = CommandMetadata(name=cmd_name, help=help_str, tier=meta.tier, addon_id=meta.addon_id)
     existing_module_entry = next(
         (entry for entry in CommandRegistry._module_entries if entry.get("name") == cmd_name),

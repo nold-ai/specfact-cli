@@ -10,6 +10,15 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.56.0] - 2026-11-30
+
+### Added
+
+- Discover, install, export, update, verify, and uninstall verified module-owned agent skills with `specfact module skill`.
+- Export skill bytes and provenance to project or user `.agents/skills` while preserving user changes and unrecorded assets.
+
+---
+
 ## [0.55.20] - 2026-11-27
 
 ### Fixed

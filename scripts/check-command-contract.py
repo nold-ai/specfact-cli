@@ -22,6 +22,7 @@ HELP_FLAGS = ("--help", "-h")
 APP_MOUNTS = (
     ("specfact_cli.modules.init.src.commands", "app", ("specfact", "init")),
     ("specfact_cli.modules.module_registry.src.commands", "app", ("specfact", "module")),
+    ("specfact_cli.skills.commands", "app", ("specfact", "module", "skill")),
     ("specfact_cli.modules.upgrade.src.commands", "app", ("specfact", "upgrade")),
     ("specfact_backlog.backlog.commands", "app", ("specfact", "backlog")),
     ("specfact_codebase.code.commands", "app", ("specfact", "code")),

@@ -101,6 +101,51 @@ Bundled integrity:
 - `specfact module init` and bundled installs verify bundled module integrity metadata before copying.
 - For developer workflows, unsigned bundles can be temporarily allowed with `SPECFACT_ALLOW_UNSIGNED=1`.
 
+## Install module-owned agent skills
+
+From the target project, list the verified skills supplied by enabled modules.
+Use an ID from the output in place of `example-skill`.
+
+```bash
+specfact module skill list
+specfact module skill install example-skill
+specfact module skill verify example-skill
+specfact module skill list --installed
+```
+
+Project installs and exports copy the authenticated assets to
+`<project>/.agents/skills/<skill-id>/`. Pass `--scope user` to use
+`~/.agents/skills/<skill-id>/` across projects. Pass `--project <path>` if you
+run the command outside the project. Each skill has a `SKILL.md` entrypoint and a
+`.specfact-skill.json` inventory with its origin and file digests.
+
+```bash
+specfact module skill export example-skill --scope user
+specfact module skill update example-skill --scope user
+specfact module skill uninstall example-skill --scope user
+```
+
+If two verified modules claim one ID, installation stops and reports both
+sources. Use `specfact module disable` to choose which module stays enabled.
+If an inventory-owned file changes, restore its recorded bytes or move the
+skill directory aside before updating or uninstalling. A manual installation
+without an inventory must be moved aside before SpecFact can install the same
+ID. Uninstall preserves unrecorded files and directories and reports any that
+remain. If rollback cannot finish, the command prints the directory that
+contains the prior bytes.
+
+Modules declare skills in an authenticated `skills/skills.yaml` descriptor
+with `schema_version: 1`. Each entry supplies an `id`, a `version`, a
+`workflow` identity, `core_compatibility`, an `invocation` hint, and a
+`files` mapping from paths relative to `skills/<skill-id>/` to SHA-256
+digests prefixed by `sha256:`. Include `SKILL.md` in the mapping. SpecFact
+rejects paths that escape the skill directory or use symlinks.
+
+The CLI reports workflow identity and invocation metadata when it copies the
+assets. It leaves workflow execution to the consumer. Official preflight,
+checkpoint, and conformance skills require an approved signed publication of
+the source module before installation.
+
 ## List Modules
 
 ```bash

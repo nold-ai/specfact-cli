@@ -75,7 +75,7 @@ This file is generated from the current CLI command tree. Do not edit by hand.
 | `specfact govern patch apply` | nold-ai/specfact-govern | --dry-run, --write, --yes; args: PATCH_FILE (required) | - |  |
 | `specfact init` | core | --install, --install-completion, --install-deps, --profile, --repo, --show-completion; args: - | ide |  |
 | `specfact init ide` | core | --env-manager, --force, --ide, --install-deps, --prompts, --repo; args: - | - |  |
-| `specfact module` | core | --install-completion, --show-completion; args: - | add-registry, alias, disable, doctor, enable, init, install, list, list-registries, remove-registry, search, show, uninstall, upgrade |  |
+| `specfact module` | core | --install-completion, --show-completion; args: - | add-registry, alias, disable, doctor, enable, init, install, list, list-registries, remove-registry, search, show, skill, uninstall, upgrade |  |
 | `specfact module add-registry` | core | --id, --priority, --trust; args: URL (required) | - |  |
 | `specfact module alias` | core | -; args: - | create, list, remove |  |
 | `specfact module alias create` | core | --force; args: ALIAS_NAME (required), COMMAND_NAME (required) | - |  |
@@ -91,6 +91,13 @@ This file is generated from the current CLI command tree. Do not edit by hand.
 | `specfact module remove-registry` | core | -; args: REGISTRY_ID (required) | - |  |
 | `specfact module search` | core | -; args: QUERY (required) | - |  |
 | `specfact module show` | core | -; args: MODULE_NAME (required) | - |  |
+| `specfact module skill` | core | --install-completion, --show-completion; args: - | export, install, list, uninstall, update, verify |  |
+| `specfact module skill export` | core | --project, --scope; args: SKILL_ID (required) | - |  |
+| `specfact module skill install` | core | --project, --scope; args: SKILL_ID (required) | - |  |
+| `specfact module skill list` | core | --installed, --project, --scope; args: - | - |  |
+| `specfact module skill uninstall` | core | --project, --scope; args: SKILL_ID (required) | - |  |
+| `specfact module skill update` | core | --project, --scope; args: SKILL_ID (required) | - |  |
+| `specfact module skill verify` | core | --project, --scope; args: SKILL_ID (required) | - |  |
 | `specfact module uninstall` | core | --repo, --scope; args: MODULE_NAMES (required) | - |  |
 | `specfact module upgrade` | core | --all, --yes; args: MODULE_NAMES | - |  |
 | `specfact project` | nold-ai/specfact-project | --install-completion, --show-completion; args: - | devops-flow, export, export-roadmap, health-check, import, init-personas, link-backlog, lock, locks, merge, regenerate, resolve-conflict, snapshot, sync, unlock, version |  |

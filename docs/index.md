@@ -120,6 +120,9 @@ The `specfact-cli` package provides the stable platform surface:
 
 Installed modules add command groups such as `project`, `backlog`, `code`, `spec`, and `govern`. Deeper bundle docs live on [modules.specfact.io](https://modules.specfact.io/).
 
+Use `specfact module skill` to distribute verified agent skills from enabled
+modules to a project or user directory. [Install module-owned agent skills](/module-system/installing-modules/#install-module-owned-agent-skills).
+
 ## Modules Documentation
 
 `docs.specfact.io` is the default starting point and the **canonical starting point for the core CLI story**

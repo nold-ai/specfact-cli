@@ -179,6 +179,10 @@ specfact module init --scope project
 specfact module init
 ```
 
+Use `specfact module skill list` to find verified skills from enabled modules.
+Use `specfact module skill install` to copy a skill into the project's
+`.agents/skills` directory. [Install module-owned agent skills](https://docs.specfact.io/module-system/installing-modules/#install-module-owned-agent-skills).
+
 ## Documentation topology
 
 `docs.specfact.io` is the canonical starting point for SpecFact.

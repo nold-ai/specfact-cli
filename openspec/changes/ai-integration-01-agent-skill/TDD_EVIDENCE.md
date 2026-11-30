@@ -38,6 +38,50 @@ and signature integrity, full directory snapshots for reinstall idempotence,
 preservation of user files and directories, and recovery after a failed rollback.
 They leave the accepted 36-case Requirements mapping unchanged.
 
+On signed tests-only commit `0be4d4f2d1024cc9e663728f79ca07ab39f2db88`,
+the complete local selection reported 45 failures. Hosted Requirements
+reported 36 actual failures, with no errors or skips. [Hosted RED run and artifacts](https://github.com/nold-ai/specfact-cli/actions/runs/46515066265).
+
 ## Passing evidence
 
-Pending implementation and current-run quality gates. No passing result or review is claimed.
+On 2026-11-30, the frozen Python 3.12 environment ran the full 45-case skill
+selection with the lean-help, module installer, and package path authority tests.
+111 tests passed. One pre-existing lean-help case skipped. The module installer
+tests also exercised cache handling with Python 3.13.
+
+```sh
+.venv/bin/pytest tests/unit/cli/test_lean_help_output.py tests/unit/skills \
+  tests/unit/registry/test_module_installer.py \
+  tests/unit/security/test_package_path_link_authority.py -q --no-cov
+```
+
+Set `SPECFACT_TEST_OTHER_PYTHON` to a Python 3.13 executable to include the
+cross-version cache case. The signed fixture also checks the signature alone,
+an inert descriptor digest discrepancy, and failed rollback with a recoverable
+copy of the prior bytes.
+
+The integrated test exposed a capture failure when a content-only module
+logged a warning about command categories. A trace identified pytest live
+logging as the stream owner at the failure. The runtime now reports the
+command-category warning only for modules that register commands. The builtin
+module command also avoids merging the same Typer app instance twice.
+
+Local verification passed for formatting, frozen Ruff lint, BasedPyright,
+focused contract imports, strict OpenSpec, docs validation, the 124 generated
+command paths, lock consistency, frozen delivery inputs, and version parity.
+The local version `0.56.0` exceeded PyPI `0.55.20` at the check. Independent
+Python SAST scanned 313 files with zero new findings. Bandit reported zero
+medium or high findings.
+
+On 2026-11-30 at 22:20 CET, the scoped SpecFact review reported zero blocking
+findings and zero findings introduced by this change. The 14 remaining
+findings were matched to unchanged functions in the development base.
+
+```sh
+specfact code review run --json --out .specfact/code-review.json \
+  src/specfact_cli/skills/*.py src/specfact_cli/registry/module_installer.py \
+  src/specfact_cli/registry/module_packages.py scripts/check-command-contract.py \
+  scripts/generate-command-overview.py tests/unit/skills/*.py
+```
+
+The current full-suite and hosted checks are tracked in [PR #814](https://github.com/nold-ai/specfact-cli/pull/814).
