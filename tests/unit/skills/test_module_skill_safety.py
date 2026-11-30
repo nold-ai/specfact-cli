@@ -28,9 +28,13 @@ def test_same_module_keeps_ordinary_skill(publisher: SkillFixture, tmp_path: Pat
         ordinary = descriptor["skills"][0]
         descriptor["skills"].append({**ordinary, "id": "specfact-preflight"})
 
+    publisher.publish(SkillPublication(skill_id="specfact-preflight"))
     publisher.publish(SkillPublication(descriptor_edit=add_optional))
-    assert _run(tmp_path, "install", "specfact-preflight").exit_code
+    optional = _run(tmp_path, "install", "specfact-preflight")
+    assert optional.exit_code != 0 and "publication" in optional.output.lower()
+    assert not _installed(tmp_path, "specfact-preflight").exists()
     _success(_run(tmp_path, "install", "fixture-skill"))
+    assert (_installed(tmp_path) / "SKILL.md").read_bytes() == SKILL_BYTES
 
 
 def test_unrelated_workflow_identity_has_no_publication_gate(publisher: SkillFixture, tmp_path: Path) -> None:
@@ -47,15 +51,25 @@ def test_descriptor_read_is_bound_to_signature(
     from specfact_cli.registry import module_installer
 
     package = publisher.publish()
-    _success(_run(tmp_path, "list"))
+    control = tmp_path / "control"
+    control.mkdir()
+    _success(_run(control, "install", "fixture-skill"))
+    assert (_installed(control) / "SKILL.md").read_bytes() == SKILL_BYTES
     path = package / "skills" / "skills.yaml"
     different_descriptor = path.read_bytes().replace(b"Read SKILL.md", b"Read another note")
     verified = SimpleNamespace(
         digests={"skills/skills.yaml": _digest(different_descriptor).removeprefix("sha256:")},
         frozen_tree_digest=None,
     )
-    monkeypatch.setattr(module_installer, "verified_module_files", lambda *_args: verified, raising=False)
+    checked_packages: list[Path] = []
+
+    def report_mismatching_coverage(package_dir: Path, *_args: object) -> SimpleNamespace:
+        checked_packages.append(package_dir)
+        return verified
+
+    monkeypatch.setattr(module_installer, "verified_module_files", report_mismatching_coverage)
     result = _run(tmp_path, "install", "fixture-skill")
+    assert checked_packages == [package]
     assert result.exit_code and "integrity" in result.output.lower()
     assert not _installed(tmp_path).exists()
 
@@ -143,23 +157,20 @@ def test_failed_rollback_retains_prior_owned_bytes(
     publisher.publish()
     _success(_run(tmp_path, "install", "fixture-skill"))
     directory = _installed(tmp_path)
-    publisher.publish(SkillPublication(version="2.0.0", content=b"new contents"))
-    rename = Path.rename
+    new_contents = b"new contents"
+    publisher.publish(SkillPublication(version="2.0.0", content=new_contents))
     link = os.link
-
-    def reject_directory_restore(source: Path, target: Path) -> Path:
-        if target == directory:
-            raise OSError("injected directory publication and restore failure")
-        return rename(source, target)
+    attempted_links: list[bytes] = []
 
     def reject_file_restore(source: Path, target: Path) -> None:
         if target == directory / "SKILL.md":
+            attempted_links.append(source.read_bytes())
             raise OSError("injected file publication and restore failure")
         link(source, target)
 
-    monkeypatch.setattr(Path, "rename", reject_directory_restore)
     monkeypatch.setattr(os, "link", reject_file_restore)
     result = _run(tmp_path, "update", "fixture-skill")
-    assert result.exit_code
+    assert result.exit_code and "Recovery files kept" in result.output
+    assert attempted_links == [new_contents, SKILL_BYTES]
     backups = list(directory.parent.glob(".specfact-skill-*/previous/SKILL.md"))
     assert [backup.read_bytes() for backup in backups] == [SKILL_BYTES]
