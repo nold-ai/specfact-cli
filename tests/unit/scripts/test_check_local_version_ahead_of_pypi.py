@@ -122,3 +122,29 @@ def test_main_skip_when_base_unknown_still_queries_pypi(mod) -> None:
 def test_pyproject_version_at_git_revision_returns_none_on_git_start_failure(mod, tmp_path: Path) -> None:
     with patch.object(mod.subprocess, "run", side_effect=FileNotFoundError("git missing")):
         assert mod.pyproject_version_at_git_revision(tmp_path, "HEAD") is None
+
+
+@pytest.mark.parametrize(
+    ("pypi_latest", "expected"),
+    (("0.45.0", 0), ("0.46.0", 1), ("0.46.1", 1), (None, 2)),
+)
+def test_release_requires_a_strictly_newer_version_on_an_existing_project(
+    mod, pypi_latest: str | None, expected: int, capsys: pytest.CaptureFixture[str]
+) -> None:
+    with (
+        patch.object(mod, "read_local_version", return_value="0.46.0"),
+        patch.object(mod, "fetch_latest_pypi_version", return_value=pypi_latest) as fetch_mock,
+        patch.dict(os.environ, {"SPECFACT_SKIP_PYPI_VERSION_CHECK": "1"}),
+    ):
+        assert mod.main(["--release"]) == expected
+    fetch_mock.assert_called_once()
+    assert capsys.readouterr().out == ("0.46.0\n" if expected == 0 else "")
+
+
+def test_release_fails_closed_when_pypi_unavailable(mod) -> None:
+    with (
+        patch.object(mod, "read_local_version", return_value="0.46.0"),
+        patch.object(mod, "fetch_latest_pypi_version", side_effect=mod.PypiFetchError("timeout")),
+        patch.dict(os.environ, {"SPECFACT_PYPI_VERSION_CHECK_LENIENT_NETWORK": "1"}),
+    ):
+        assert mod.main(["--release"]) == 2
