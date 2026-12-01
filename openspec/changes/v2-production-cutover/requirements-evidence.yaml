@@ -1,0 +1,77 @@
+schema_version: '2'
+requirements:
+  openspec:v2-production-cutover:v2-release-cutover:admit-only-reviewed-replacement-signed-modules:
+    rationale: Bind official runtime trust to reviewed replacement-signed artifacts.
+    stakeholder_refs:
+    - nold-ai/specfact-cli#816
+    touchpoints:
+    - id: admit-only-reviewed-replacement-signed-modules
+      kind: source_file
+      locator: src/specfact_cli/registry/official_module_cutoff.py
+    verification_cases:
+    - case_id: CUTOVER-ADMIT
+      scenario_id: admit-only-reviewed-replacement-signed-modules
+      method: test
+      intent: Resolve the reviewed upgrade and historical Project rollback.
+      observable: The checkout produces the expected trust or publication decision.
+      selector:
+        runner: pytest
+        node_id: tests/unit/registry/test_v2_official_admissions.py::test_official_install_and_rollback_resolve_immutable_artifacts[specfact-project-0.41.27-0.41.34]
+    - case_id: CUTOVER-CATALOG
+      scenario_id: admit-only-reviewed-replacement-signed-modules
+      method: test
+      intent: Show only reviewed v2 releases and preserve custom indexes.
+      observable: The checkout produces the expected trust or publication decision.
+      selector:
+        runner: pytest
+        node_id: tests/unit/registry/test_v2_official_admissions.py::test_official_catalog_shows_only_reviewed_upgrades
+  openspec:v2-production-cutover:v2-release-cutover:publish-core-only-after-an-explicit-reviewed-release:
+    rationale: Keep production writes behind an explicit protected release decision.
+    stakeholder_refs:
+    - nold-ai/specfact-cli#816
+    touchpoints:
+    - id: publish-core-only-after-an-explicit-reviewed-release
+      kind: ci_workflow
+      locator: .github/workflows/pr-orchestrator.yml
+    verification_cases:
+    - case_id: CUTOVER-DISPATCH
+      scenario_id: publish-core-only-after-an-explicit-reviewed-release
+      method: test
+      intent: Require protected main dispatch and explicit opt-in.
+      observable: The checkout produces the expected trust or publication decision.
+      selector:
+        runner: pytest
+        node_id: tests/unit/workflows/test_production_release_policy.py::test_production_core_release_requires_reviewed_dispatch
+    - case_id: CUTOVER-BUNDLED
+      scenario_id: publish-core-only-after-an-explicit-reviewed-release
+      method: test
+      intent: Keep bundled module publication gated.
+      observable: The checkout produces the expected trust or publication decision.
+      selector:
+        runner: pytest
+        node_id: tests/unit/workflows/test_production_release_policy.py::test_bundled_release_requires_reviewed_dispatch
+  openspec:v2-production-cutover:v2-release-cutover:retire-legacy-release-authorities:
+    rationale: Remove old signing and upload credentials from automated release paths.
+    stakeholder_refs:
+    - nold-ai/specfact-cli#816
+    touchpoints:
+    - id: retire-legacy-release-authorities
+      kind: ci_workflow
+      locator: .github/workflows/pr-orchestrator.yml
+    verification_cases:
+    - case_id: CUTOVER-PYPI
+      scenario_id: retire-legacy-release-authorities
+      method: test
+      intent: Publish the tested wheel with scoped OIDC.
+      observable: The checkout produces the expected trust or publication decision.
+      selector:
+        runner: pytest
+        node_id: tests/unit/workflows/test_production_release_policy.py::test_pypi_upload_is_tokenless_and_uses_the_validated_wheel
+    - case_id: CUTOVER-WRITER
+      scenario_id: retire-legacy-release-authorities
+      method: test
+      intent: Retire obsolete secret-backed signing writers.
+      observable: The checkout produces the expected trust or publication decision.
+      selector:
+        runner: pytest
+        node_id: tests/unit/workflows/test_production_release_policy.py::test_legacy_core_signing_automation_is_retired
