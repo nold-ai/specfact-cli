@@ -3,16 +3,22 @@
 from __future__ import annotations
 
 import json
+import re
 from functools import lru_cache
 from pathlib import Path
-from typing import TypedDict, cast
+from typing import Any, NotRequired, TypedDict, cast
 
+from beartype import beartype
 from icontract import ensure
+
+
+_MODULES_RAW = "https://raw.githubusercontent.com/nold-ai/specfact-cli-modules"
 
 
 class FrozenArchive(TypedDict):
     archive: str
     tree: str
+    candidate_ref: NotRequired[str]
 
 
 class _Inventory(TypedDict):
@@ -43,15 +49,45 @@ def frozen_archive(module_id: str, version: str | None) -> tuple[str, FrozenArch
 
 @ensure(lambda result: cast(str, result).endswith(".tar.gz"), "The release URL must name a module archive")
 def frozen_archive_url(module_id: str, version: str) -> str:
-    cutoff = _inventory()["modules_cutoff"]
+    selected, release = frozen_archive(module_id, version)
     name = module_id.split("/", 1)[1]
-    return f"https://raw.githubusercontent.com/nold-ai/specfact-cli-modules/{cutoff}/registry/modules/{name}-{version}.tar.gz"
+    if candidate_ref := release.get("candidate_ref"):
+        if re.fullmatch(r"[0-9a-f]{40}", candidate_ref) is None:
+            raise ValueError("An official candidate must pin a full Modules commit")
+        return f"{_MODULES_RAW}/{candidate_ref}/registry/candidates/v2-cutover/{name}-{selected}.tar.gz"
+    cutoff = _inventory()["modules_cutoff"]
+    return f"{_MODULES_RAW}/{cutoff}/registry/modules/{name}-{selected}.tar.gz"
 
 
 @ensure(lambda result: cast(str, result).endswith("/registry/index.json"), "The release URL must name a registry index")
 def frozen_index_url() -> str:
     cutoff = _inventory()["modules_cutoff"]
-    return f"https://raw.githubusercontent.com/nold-ai/specfact-cli-modules/{cutoff}/registry/index.json"
+    return f"{_MODULES_RAW}/{cutoff}/registry/index.json"
+
+
+@beartype
+@ensure(lambda result: result is None, "Catalog projection mutates only the supplied index")
+def project_v2_official_catalog(index: dict[str, Any]) -> None:
+    """Overlay reviewed releases on the historical official catalog."""
+    entries = index.get("modules")
+    if not isinstance(entries, list):
+        return
+    inventory = _inventory()
+    for raw_entry in entries:
+        if not isinstance(raw_entry, dict):
+            continue
+        entry = cast(dict[str, object], raw_entry)
+        module_id = entry.get("id")
+        if not isinstance(module_id, str):
+            continue
+        version = inventory["latest"].get(module_id)
+        release = inventory["archives"].get(module_id, {}).get(version or "")
+        if version and release and release.get("candidate_ref"):
+            entry.update(
+                latest_version=version,
+                download_url=frozen_archive_url(module_id, version),
+                checksum_sha256=release["archive"],
+            )
 
 
 @ensure(

@@ -184,9 +184,15 @@ def test_shared_frozen_setup_disables_persistent_cache() -> None:
 
 
 def test_compatibility_fixture_is_schedule_only_and_verified_before_export() -> None:
-    """Branch-selected workflow bytes cannot manually choose and execute a fixture."""
+    """Manual release dispatch cannot select or execute the compatibility fixture."""
     workflow = _workflow(".github/workflows/pr-orchestrator.yml")
-    assert "workflow_dispatch" not in _on_block(workflow)
+    dispatch = cast(dict[str, Any], _on_block(workflow)["workflow_dispatch"])
+    assert set(dispatch) == {"inputs"}
+    inputs = cast(dict[str, Any], dispatch["inputs"])
+    assert set(inputs) == {"publish_release"}
+    consent = cast(dict[str, Any], inputs["publish_release"])
+    assert consent["type"] == "boolean"
+    assert consent["default"] is False
     job = cast(dict[str, Any], cast(dict[str, Any], workflow["jobs"])["dependency-compatibility"])
     assert job.get("if") == "github.event_name == 'schedule'"
     verify = _named_step(job, "Verify immutable module fixture")

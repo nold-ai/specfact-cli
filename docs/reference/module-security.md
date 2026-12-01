@@ -72,62 +72,31 @@ signing or release-verification command alone does not establish eligibility for
 - **CI secrets**:
   - `SPECFACT_MODULE_PRIVATE_SIGN_KEY`
   - `SPECFACT_MODULE_PRIVATE_SIGN_KEY_PASSPHRASE`
-- **Verification command** (`verify-modules-signature.py`): canonical flag bundles live in
-  **`scripts/module-verify-policy.sh`** (`VERIFY_MODULES_STRICT`, `VERIFY_MODULES_PR`,
-  `VERIFY_MODULES_PUSH_ORCHESTRATOR`).
-  - **Strict** (`VERIFY_MODULES_STRICT`): `--require-signature --enforce-version-bump --payload-from-filesystem`
-    — local **`main`** pre-commit, **`pr-orchestrator.yml`** verify on pull requests targeting
-    **`main`** and pushes to **`main`**, and **`sign-modules.yml`** verify on **push** to `dev`/`main`
-    (after auto-sign).
-  - **PR / feature relaxed** (`VERIFY_MODULES_PR`): `--enforce-version-bump --skip-checksum-verification`
-    — pre-commit on non-`main`, **`pr-orchestrator.yml`** verify job on pull requests targeting
-    **`dev`**, and **`sign-modules.yml`** verify on **pull_request** / **workflow_dispatch**
-    (version discipline vs base; checksum refresh in CI).
-  - **Orchestrator push** (`VERIFY_MODULES_PUSH_ORCHESTRATOR`): `--enforce-version-bump --payload-from-filesystem`
-    — **`pr-orchestrator.yml`** verify job on **push** to **`dev`** (payload checksum + version; no
-    `--require-signature` in that `dev` push path).
-  - **Approval-time signing** (`sign-modules-on-approval.yml`): on **approved** reviews for same-repo PRs
-    targeting **`dev` or `main`**, CI runs `pull_request.base.sha`’s **`scripts/sign-modules.py`**
-    (trusted revision) against the **PR head** working tree, then pushes updated `module-package.yaml`
-    files to the PR branch — branch content cannot replace the signer before secrets are used. Fork PRs
-    are skipped (no push permission). **`pull_request_review` uses the workflow definition from the repo’s
-    default branch** (often `main`); until this file exists on `main`, use **Actions → Sign modules on PR
-    approval → Run workflow**, select **`dev`** (or your branch), and pick **`base_branch`** / **`version_bump`**
-    — that run uses the workflow file from the branch you choose and signs with **`MERGE_BASE`** vs
-    `origin/<base_branch>` like the manual path above. If the workflow or secrets are unavailable, sign
-    bundled manifests before merging into `main` or the post-merge push verify job will still fail.
-  - **Manual signing** (`sign-modules.yml` → **Run workflow**): choose the branch to update, then pick
-    **base branch** (`dev` or `main` — the workflow fetches `origin/<branch>`). The **verify** step passes
-    `--version-check-base origin/<branch>` so `workflow_dispatch` is not stuck on `HEAD~1` before the
-    repair job runs. For **`--changed-only`** signing (default), the **sign** step sets
-    `MERGE_BASE="$(git merge-base HEAD "origin/<branch>")"` and runs
-    `scripts/sign-modules.py --changed-only --base-ref "$MERGE_BASE"` so change detection uses the
-    **merge-base** commit between your branch and that remote branch, not the moving tip of
-    `origin/<branch>` alone. Locally you can mirror that with
-    `MERGE_BASE=$(git merge-base HEAD origin/main)` (or `origin/dev`) then
-    `python scripts/sign-modules.py --changed-only --base-ref "$MERGE_BASE" --bump-version patch --payload-from-filesystem`.
-    Enable **resign all manifests** when trees match the base but signatures are still missing (unsigned
-    file identical on both sides).
-    **Reproducibility** (re-sign, assert no diff) runs on **push to `main` only** (not `dev`, not
-    `pull_request`).
-  - There is **no** `--allow-unsigned` on this verifier; that flag exists on **`sign-modules.py`**
-    for explicit test-only signing without a key.
-- **Pre-commit** (this repo): when staged paths exist under `modules/` or `src/specfact_cli/modules/`,
-  `scripts/pre-commit-verify-modules.sh` sources **`module-verify-policy.sh`** and chooses
-  **`VERIFY_MODULES_STRICT`** on **`main`** or **`VERIFY_MODULES_PR`** elsewhere (see
-  `scripts/git-branch-module-signature-flag.sh`).
+- **Verification command** (`verify-modules-signature.py`). Use the canonical
+  flags in `scripts/module-verify-policy.sh`. The PR orchestrator checks module
+  signatures and version discipline on pull requests and protected branches.
+- **Pre-commit**. For staged module changes, `scripts/pre-commit-verify-modules.sh`
+  selects the strict policy on `main` and the PR policy elsewhere.
 
-## Public key and key rotation
+## Official module releases after key rotation
 
-- Store trusted public key in:
-  - `resources/keys/module-signing-public.pem`
-- Optional fallback path:
-  - `src/specfact_cli/resources/keys/module-signing-public.pem`
-- Rotate keys by:
-  1. generating a new key pair,
-  2. updating trusted public key in repository,
-  3. re-signing affected modules with incremented versions,
-  4. running signature verification and version-bump checks in CI.
+The replacement public key is packaged with Core at
+`src/specfact_cli/registry/module-signing-public-next.pem`. The retired key cannot
+verify a new release. Existing approved versions remain available by their exact
+published archive and installed-tree digests.
+
+The first reviewed cutover adds Project 0.41.34, Code Review 0.51.4, and Codebase
+0.42.4. The official catalog and installer resolve those archives at the pinned
+Modules revision. Install a historical version explicitly to roll back. For
+example:
+
+```bash
+specfact module install nold-ai/specfact-project --version 0.41.27 --reinstall
+```
+
+Production publishing requires a reviewed protected-main dispatch and an enabled
+publication gate. The coordinated release procedures live in the publishing
+and release workflows.
 
 ## Versioned dependencies
 

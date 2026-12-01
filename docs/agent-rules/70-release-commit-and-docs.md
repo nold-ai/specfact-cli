@@ -39,7 +39,7 @@ depends_on:
 
 - Keep version updates in sync across all four canonical version files: `pyproject.toml`, `setup.py`, `src/__init__.py`, and `src/specfact_cli/__init__.py`.
 - **Automated check:** Before tagging or publishing, run `hatch run check-version-sources` (or `python scripts/check_version_sources.py`). It exits non-zero with a clear diff if `pyproject.toml`, `setup.py`, `src/__init__.py`, and `src/specfact_cli/__init__.py` disagree. The **Tests** job in `.github/workflows/pr-orchestrator.yml` runs the same script so mismatches fail CI. Pre-commit runs it whenever a version file is staged (see the `check-version-sources` hook in `.pre-commit-config.yaml` and `scripts/pre-commit-quality-checks.sh`) instead of treating version-only commits as “safe” without verification.
-- **PyPI ahead-of check:** Run `hatch run check-pypi-ahead` (or `python scripts/check_local_version_ahead_of_pypi.py` without flags) for a **strict** compare to PyPI. CI and pre-commit pass `--skip-when-version-unchanged-vs` (merge base on PRs, previous commit on pushes, `HEAD` in pre-commit) so touching `pyproject.toml` for dependencies only does not query PyPI when `project.version` is unchanged; when the declared version **does** change relative to that revision, the check still requires local **strictly greater** than PyPI (matching `.github/workflows/scripts/check-and-publish-pypi.sh`). CI runs the step in the **Tests** job after `check_version_sources`, **only when the PR changes canonical version files** (`pyproject.toml`, `setup.py`, `src/__init__.py`, `src/specfact_cli/__init__.py` — same idea as the pre-commit hook’s `files:` filter). For offline work only, `SPECFACT_SKIP_PYPI_VERSION_CHECK=1` skips the check (do not use in CI).
+- **PyPI ahead-of check:** Run `hatch run check-pypi-ahead` (or `python scripts/check_local_version_ahead_of_pypi.py` without flags) for a **strict** compare to PyPI. CI and pre-commit pass `--skip-when-version-unchanged-vs` (merge base on PRs, previous commit on pushes, `HEAD` in pre-commit) so touching `pyproject.toml` for dependencies only does not query PyPI when `project.version` is unchanged; when the declared version **does** change relative to that revision, the check still requires local **strictly greater** than PyPI (matching the protected PyPI publication preflight). CI runs the step in the **Tests** job after `check_version_sources`, **only when the PR changes canonical version files** (`pyproject.toml`, `setup.py`, `src/__init__.py`, `src/specfact_cli/__init__.py` — same idea as the pre-commit hook’s `files:` filter). For offline work only, `SPECFACT_SKIP_PYPI_VERSION_CHECK=1` skips the check (do not use in CI).
 - `hatch run release` is reserved for maintainers to chain `check-version-sources` before manual release steps; extend that script if you add more release automation.
 - `feature/*` branches imply a minor bump, `bugfix/*` and `hotfix/*` imply a patch bump, and major bumps require explicit confirmation.
 
@@ -77,3 +77,13 @@ cd ../specfact-cli-internal && python3 scripts/wiki_rebuild_graph.py
 When you materially edit an **active** OpenSpec change (scope, design, tasks story or dependencies), also update the mirrored `wiki/sources/<change-id>.md` in the sibling internal repo when it is available, then run `wiki_rebuild_graph.py` as in [40-openspec-and-tdd.md](./40-openspec-and-tdd.md#internal-wiki-and-strategic-context). If the internal checkout is missing, record a merge checklist or follow-up instead of assuming the wiki is current.
 
 See **Internal wiki maintenance** under [40-openspec-and-tdd.md](./40-openspec-and-tdd.md#internal-wiki-and-strategic-context).
+
+### Production publication
+
+Use the reviewed protected `main` dispatch and set `publish_release` only for an
+approved release. The repository opt-in is `PRODUCTION_PUBLISH_ENABLED`. Configure
+required reviewers and the `main` branch policy on the `pypi` environment, then
+bind that environment and `.github/workflows/pr-orchestrator.yml` in PyPI Trusted
+Publishing. Configure reviewers and the branch policy on `bundled-module-release`
+before enabling bundled asset publication. Keep the opt-in unset until the
+workflow, these protections, and the paired Modules review are complete.

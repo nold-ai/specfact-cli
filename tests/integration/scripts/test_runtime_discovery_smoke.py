@@ -197,6 +197,40 @@ def test_local_runtime_registry_refuses_changed_archive(tmp_path: Path, frozen_s
         _build_local_registry(tmp_path / "workspace", tmp_path / "modules-repo")
 
 
+@pytest.mark.parametrize("changed", [False, True])
+def test_local_runtime_registry_uses_pinned_candidate_archive(
+    tmp_path: Path, frozen_smoke_archive: Path, monkeypatch: pytest.MonkeyPatch, changed: bool
+) -> None:
+    from scripts.runtime_discovery_smoke import _build_local_registry
+    from specfact_cli.registry import marketplace_client, official_module_cutoff
+
+    module_id = "nold-ai/specfact-project"
+    version = "0.41.27"
+    commit = "a" * 40
+    official_module_cutoff._inventory()["archives"][module_id][version]["candidate_ref"] = commit
+    archive_bytes = frozen_smoke_archive.read_bytes()
+    frozen_smoke_archive.unlink()
+
+    def download(url: str, *, timeout: int) -> bytes:
+        assert url == (
+            f"https://raw.githubusercontent.com/nold-ai/specfact-cli-modules/{commit}"
+            f"/registry/candidates/v2-cutover/specfact-project-{version}.tar.gz"
+        )
+        assert timeout > 0
+        return b"changed archive" if changed else archive_bytes
+
+    monkeypatch.setattr(marketplace_client, "_download_bytes_from_url", download)
+    workspace = tmp_path / "workspace"
+    if changed:
+        with pytest.raises(RuntimeError, match="does not match the release cutoff"):
+            _build_local_registry(workspace, tmp_path / "modules-repo")
+        assert not list(workspace.rglob("module-package.yaml"))
+        return
+    index_path = _build_local_registry(workspace, tmp_path / "modules-repo")
+    entry = json.loads(index_path.read_text())["modules"][0]
+    assert (index_path.parent / entry["download_url"]).read_bytes() == archive_bytes
+
+
 def test_runtime_discovery_smoke_keep_workspace_preserves_directory(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
