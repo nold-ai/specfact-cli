@@ -14,7 +14,7 @@ The Core catalog currently defaults to the first replacement-signed Code Review 
 
 ## Impact
 
-Only the packaged admission inventory changes at runtime. The Core version, release workflows, publication settings, and public keys are unaffected. Reverting the inventory change restores the prior Code Review default.
+The packaged admission changes with the repository-required Core patch release to `0.56.2`. Reverting the inventory change restores the prior Code Review default. Release workflows, publication settings, and public keys retain their existing policy.
 
 ## Source Tracking
 
