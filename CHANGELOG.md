@@ -10,6 +10,14 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.56.2] - 2026-12-01
+
+### Security
+
+- Admit the replacement-signed Code Review 0.51.5 release at its exact archive and installed-tree digests. Preserve explicit rollback to previously approved versions.
+
+---
+
 ## [0.56.1] - 2026-12-01
 
 ### Security

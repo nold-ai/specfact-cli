@@ -463,6 +463,11 @@
         "archive": "8f77ee457ca720baba00c53fd1955cc616e14d6db244535a4968f287be033333",
         "candidate_ref": "e9edacde86f02a99e69a8a89ab7de835bd12f2e7",
         "tree": "af6bb633f830db5350fc7af96c28e2890e5a4d4e66c12fb6ad069098f8905aac"
+      },
+      "0.51.5": {
+        "archive": "cffd6c0de604b0e2f4d9695fef38b403cb96eaf0612fd1726fa57e9c529fd09c",
+        "candidate_ref": "35a6bbc1b20998373060f2ee34b885da57f117e7",
+        "tree": "74071d3c82c92277fecfe6dd6e871fc13e987ee1e8f8f6963e4710a76da8ec38"
       }
     },
     "nold-ai/specfact-codebase": {
@@ -1040,7 +1045,7 @@
   "index_sha256": "b12570546daada85a8a2724ff9ec3ba26360894d39e7419b589196cc5d793ac1",
   "latest": {
     "nold-ai/specfact-backlog": "0.41.32",
-    "nold-ai/specfact-code-review": "0.51.4",
+    "nold-ai/specfact-code-review": "0.51.5",
     "nold-ai/specfact-codebase": "0.42.4",
     "nold-ai/specfact-govern": "0.40.27",
     "nold-ai/specfact-project": "0.41.34",
