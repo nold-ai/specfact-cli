@@ -349,9 +349,15 @@ def test_module_bootstrap_checklist_uses_current_bundle_ids() -> None:
 
 
 def test_module_publishing_docs_describe_modules_repo_flow() -> None:
-    publishing = _repo_file("docs/guides/publishing-modules.md").read_text(encoding="utf-8")
+    publishing = " ".join(_read_text(_repo_file("docs/guides/publishing-modules.md")).split())
     assert "specfact-cli-modules" in publishing
-    assert "Push to `dev` and `main`" in publishing
+    assert "Core's `sign-modules.yml` workflow verifies checked-in manifests and versions." in publishing
+    assert "After release review, manually run Core's `publish-modules.yml` from protected `main`." in publishing
+    assert "Supply `module_path` and set `publish_module` to `true`." in publishing
+    assert "`PRODUCTION_PUBLISH_ENABLED` and `MODULE_PUBLICATION_ENABLED` to be `true`" in publishing
+    assert "approval in the `bundled-module-release` environment" in publishing
+    assert "dispatch `publish-modules.yml` from protected `main` in `specfact-cli-modules`" in publishing
+    assert "Push to `dev` and `main`" not in publishing
     assert "tags matching `*-v*`" not in publishing
 
 

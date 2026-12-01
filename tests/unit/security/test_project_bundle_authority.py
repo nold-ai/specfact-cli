@@ -42,6 +42,13 @@ BUNDLE_ROOTS = (
 )
 
 
+_HISTORICAL_FIXTURE_VERSIONS = {
+    "specfact-code-review": "0.49.76",
+    "specfact-codebase": "0.41.16",
+    "specfact-project": "0.41.27",
+}
+
+
 PROBE_APP = (
     "import typer\napp = typer.Typer()\nreview = typer.Typer()\n"
     "app.add_typer(review, name='review')\n"
@@ -63,7 +70,7 @@ def _official_project_packages(tmp_path: Path, *bundles: str) -> list[tuple[Path
     project_modules = tmp_path / ".specfact" / "modules"
     project_modules.mkdir(parents=True)
     for bundle in bundles or tuple(name for name, _ in BUNDLE_ROOTS):
-        version, expected = frozen_archive(f"nold-ai/{bundle}", None)
+        version, expected = frozen_archive(f"nold-ai/{bundle}", _HISTORICAL_FIXTURE_VERSIONS.get(bundle))
         archive = source / f"{bundle}-{version}.tar.gz"
         assert hashlib.sha256(archive.read_bytes()).hexdigest() == expected["archive"]
         module_installer._extract_marketplace_archive(archive, project_modules)

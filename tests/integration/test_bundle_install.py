@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib
 import io
+import json
 import warnings
 from collections.abc import Callable
 from pathlib import Path
@@ -12,26 +13,22 @@ import pytest
 from rich.console import Console
 from typer.testing import CliRunner
 
-from scripts.runtime_discovery_smoke import _resolve_modules_repo
+from scripts.runtime_discovery_smoke import _build_local_registry, _resolve_modules_repo
 from specfact_cli.modules.module_registry.src.commands import _install_impl, app
 from specfact_cli.registry import module_lifecycle
 from specfact_cli.registry.module_installer import InstallModuleOptions, install_module
-from specfact_cli.registry.official_module_cutoff import frozen_archive
 
 
 runner = CliRunner()
 
 
-@pytest.fixture
-def cutoff_archive() -> Callable[[str], Path]:
-    modules_repo = _resolve_modules_repo(None)
-
-    def archive_for(module_id: str) -> Path:
-        version, _ = frozen_archive(module_id, None)
-        name = module_id.split("/", 1)[1]
-        return modules_repo / "registry" / "modules" / f"{name}-{version}.tar.gz"
-
-    return archive_for
+@pytest.fixture(scope="session")
+def cutoff_archive(tmp_path_factory: pytest.TempPathFactory) -> Callable[[str], Path]:
+    workspace = tmp_path_factory.mktemp("bundle-install-registry")
+    index_path = _build_local_registry(workspace, _resolve_modules_repo(None))
+    entries = json.loads(index_path.read_text(encoding="utf-8"))["modules"]
+    archives = {entry["id"]: index_path.parent / entry["download_url"] for entry in entries}
+    return archives.__getitem__
 
 
 def _stub_install_runtime(monkeypatch: pytest.MonkeyPatch) -> None:

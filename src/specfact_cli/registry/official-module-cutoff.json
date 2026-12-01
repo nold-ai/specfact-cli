@@ -458,6 +458,11 @@
       "0.49.76": {
         "archive": "f9d80b6f166c5686fbe92c3fadfd34a546078ae31519b50a210778e7e598c97e",
         "tree": "7f194dc7b8c933719bddffc5b0c824e7a22594c0aef7473cf52af988755c7be3"
+      },
+      "0.51.4": {
+        "archive": "8f77ee457ca720baba00c53fd1955cc616e14d6db244535a4968f287be033333",
+        "candidate_ref": "e9edacde86f02a99e69a8a89ab7de835bd12f2e7",
+        "tree": "af6bb633f830db5350fc7af96c28e2890e5a4d4e66c12fb6ad069098f8905aac"
       }
     },
     "nold-ai/specfact-codebase": {
@@ -592,6 +597,11 @@
       "0.41.9": {
         "archive": "5aeec7735644108ae1861a7f1913d38761ae37612d76bfa145131e37869704c9",
         "tree": "b72be56923da8ab2696f8125a7c0f64245ee188cab2e7548e800959d1e2866a3"
+      },
+      "0.42.4": {
+        "archive": "426d09d2452c37e3af7b1e8ea5d58e4879e5a5144175aacdf55e085c2ee438ce",
+        "candidate_ref": "e9edacde86f02a99e69a8a89ab7de835bd12f2e7",
+        "tree": "a050c28e7429e4907a253fa08f4d62c2f6dc722886a23a41e89ac11c485a1631"
       }
     },
     "nold-ai/specfact-govern": {
@@ -829,6 +839,11 @@
         "archive": "a3df973c103e0708bef7a6ad23ead9b45e3354ba2ecb878f4d64e753e163a817",
         "tree": "23600ae802082f1c9496aa386cfd8928ec28fd5b11d1954182d0ab4a22ac2600"
       },
+      "0.41.34": {
+        "archive": "4f704bff1647f3322fa5a712132b092d58e84b4548ecc97648e21e1934cf225f",
+        "candidate_ref": "e9edacde86f02a99e69a8a89ab7de835bd12f2e7",
+        "tree": "8a31ae10aca054970dbde1910847848324a51ecc483e8bf7e5d7852d707c787b"
+      },
       "0.41.4": {
         "archive": "4ee3816bdf65040e31f72d3af1a5337860dcc227e43a8cd9d319bb186fcb993d",
         "tree": "e34b7fecc0baafb54509a20adb7c2b8db2fa91edd0a33e014b8e7bf29387c0dd"
@@ -1025,10 +1040,10 @@
   "index_sha256": "b12570546daada85a8a2724ff9ec3ba26360894d39e7419b589196cc5d793ac1",
   "latest": {
     "nold-ai/specfact-backlog": "0.41.32",
-    "nold-ai/specfact-code-review": "0.49.76",
-    "nold-ai/specfact-codebase": "0.41.16",
+    "nold-ai/specfact-code-review": "0.51.4",
+    "nold-ai/specfact-codebase": "0.42.4",
     "nold-ai/specfact-govern": "0.40.27",
-    "nold-ai/specfact-project": "0.41.27",
+    "nold-ai/specfact-project": "0.41.34",
     "nold-ai/specfact-requirements": "0.5.1",
     "nold-ai/specfact-spec": "0.40.25"
   },
