@@ -1,0 +1,29 @@
+schema_version: '2'
+requirements:
+  openspec:admit-code-review-v2-successor:code-review-v2-admission:admit-the-reviewed-code-review-successor:
+    rationale: Bind the Code Review successor to one reviewed artifact and preserve explicit rollback.
+    stakeholder_refs:
+      - nold-ai/specfact-cli#820
+    touchpoints:
+      - id: code-review-release-inventory
+        kind: source_file
+        locator: src/specfact_cli/registry/official-module-cutoff.json
+    verification_cases:
+      - case_id: CODE-REVIEW-V2-CATALOG
+        scenario_id: admit-the-reviewed-code-review-successor
+        method: test
+        intent: Verify that the default catalog advances only the Code Review release.
+        observable: The default official catalog serves the pinned Code Review archive and retains Project and Codebase.
+        selector:
+          runner: pytest
+          node_id: tests/unit/registry/test_v2_official_admissions.py::test_official_catalog_shows_only_reviewed_upgrades
+      - case_id: CODE-REVIEW-V2-ROLLBACK
+        scenario_id: admit-the-reviewed-code-review-successor
+        method: test
+        intent: Verify the successor's exact identity alongside retained Code Review versions and revoked-key rejection.
+        observable: >-
+          The immutable archive and tree digests identify the successor and approved rollback records,
+          and unapproved content is rejected.
+        selector:
+          runner: pytest
+          node_id: tests/unit/registry/test_v2_official_admissions.py::test_code_review_successor_preserves_exact_rollback_and_rejects_unapproved_content

@@ -1,0 +1,9 @@
+{
+  "schema_version": "1",
+  "decision": "accepted",
+  "reviewer_id": "codex-dispatcher",
+  "reviewer_role": "delegated technical reviewer",
+  "recorded_at": "2026-12-01T19:04:17Z",
+  "reference": "codex://threads/01a22e0d-5d17-7872-9b46-fd75293c671d",
+  "mapping_digest": "sha256:96cb3cfea678d4ea3e38941e7e77d4588906ce6ce84cff5e625f07601333999d"
+}
