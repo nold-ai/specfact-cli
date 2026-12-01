@@ -874,6 +874,18 @@ def _assert_pypi_version_hook(by_id: dict[str, dict[str, Any]]) -> None:
     assert "hatch run python scripts/check_local_version_ahead_of_pypi.py" in entry
 
 
+def test_publication_requires_positive_ref_protection_and_consent() -> None:
+    core_jobs = _load_jobs()
+    bundled_job = cast(dict[str, Any], _load_yaml(PUBLISH_MODULES)["jobs"]["publish"])
+    for job, consent in (
+        (core_jobs["publish-pypi"], "publish_release"),
+        (core_jobs["create-release"], "publish_release"),
+        (bundled_job, "publish_module"),
+    ):
+        conjuncts = {clause.strip() for clause in str(job["if"]).split("&&")}
+        assert {"github.ref_protected", f"inputs.{consent}"} <= conjuncts
+
+
 def test_pr_orchestrator_package_validation_waits_for_dependency_gates() -> None:
     jobs = _load_jobs()
     package_validation = jobs.get("package-validation")
