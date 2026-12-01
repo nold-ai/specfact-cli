@@ -10,10 +10,11 @@ Runtime smoke uses the separately pinned portable module snapshot in
 `ci/runtime-smoke-fixture.lock.json`: commit
 `046d366c190af7a188d6f48953a96edb65e766db`, tree
 `c5b44db3477d1c9ea8dae1dceab2af276d265353`.
-This is the already reviewed documentation snapshot, with Code Review 0.50.1
-compatible with CLI 0.55.5 and only Packaging/Requests Python dependencies.
-Its real module declarations and archives are preserved. No dependency is
-removed from a staged manifest and no module dependency check is skipped.
+Historical archives come from this clean checkout. The smoke registry reads the
+three admitted v2 archives at their pinned Modules commit. Each archive must
+match its approved SHA-256 before extraction. The offline wheelhouse uses the
+verified staged manifests, including Code Review's Cryptography dependency,
+while retaining the committed dependency hashes and normal marketplace checks.
 
 The native Requirements provider remains independently pinned at 69f0758 in
 `ci/module-fixture.lock.json`. Its original RED artifacts and protocol are
@@ -53,7 +54,6 @@ BSD license; macOS arm64 and Linux x86_64 hashes match the exact
 | `lz4-4.4.5-cp312-cp312-macosx_11_0_arm64.whl` | `6d0bf51e7745484d2092b3a51ae6eb58c3bd3ce0300cf2b2c14f76c536d5697a` |
 | `lz4-4.4.5-cp312-cp312-manylinux2014_x86_64.manylinux_2_17_x86_64.whl` | `24092635f47538b392c4eaeff14c7270d2c8e806bf4be2a6446a378591c5e69e` |
 
-Module archives and child bundle imports use only the owned staging tree read
-from the authenticated Git commit. Ignored checkout files and inherited module
-root overrides cannot enter that source tree. Raw checkout metadata is a separate
-verified seed input. Normal marketplace dependency checks remain active.
+Child bundle imports and wheelhouse inputs use only the owned staging tree,
+populated with archives verified against the Core admission inventory. Ignored
+checkout files and inherited module root overrides cannot enter that tree.

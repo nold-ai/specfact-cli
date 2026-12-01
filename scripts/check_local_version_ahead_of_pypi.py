@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Fail if pyproject version is not strictly greater than the latest PyPI release.
 
-PyPI publish (see .github/workflows/scripts/check-and-publish-pypi.sh) skips when the local
-version is not newer than PyPI, which hides release problems until merge to main. In CI, the
-``pr-orchestrator`` tests job runs this only when canonical version files change (same scope as the
+The release preflight uses ``--release`` to require an existing PyPI project and a strictly newer
+version. It ignores offline bypasses and prints the validated version to stdout on success.
+The ``pr-orchestrator`` tests job runs the check when canonical version files change (same scope as the
 ``check-local-version-ahead-of-pypi`` pre-commit hook). CI and pre-commit pass
 ``--skip-when-version-unchanged-vs <git-rev>`` so edits that touch ``pyproject.toml`` (for example
 dependencies) but leave ``project.version`` the same as the merge base / ``HEAD`` skip the PyPI
@@ -173,7 +173,7 @@ def compare_local_to_pypi_version(local: str, pypi_latest: str | None) -> tuple[
         )
     detail = (
         f"check_local_version_ahead_of_pypi: local version {local!r} must be strictly greater than "
-        f"PyPI latest {pypi_latest!r} (publish would skip on merge).\n"
+        f"PyPI latest {pypi_latest!r}.\n"
         "Same gate as .github/workflows/pr-orchestrator.yml → job tests → "
         '"Verify local version is ahead of PyPI".\n'
         "REMEDIATION (AI / developer checklist):\n"
@@ -192,15 +192,14 @@ def compare_local_to_pypi_version(local: str, pypi_latest: str | None) -> tuple[
 @beartype
 @ensure(lambda result: result in (0, 1, 2))
 def main(argv: list[str] | None = None) -> int:
-    skip = os.environ.get("SPECFACT_SKIP_PYPI_VERSION_CHECK", "").strip().lower()
-    if skip in {"1", "true", "yes", "on"}:
-        sys.stderr.write(
-            "check_local_version_ahead_of_pypi: skipped (SPECFACT_SKIP_PYPI_VERSION_CHECK)\n",
-        )
-        return 0
-
     parser = argparse.ArgumentParser(description="Compare local pyproject version to PyPI.")
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--release",
+        action="store_true",
+        help="Require an existing PyPI project, ignore offline overrides and print the validated version.",
+    )
+    mode.add_argument(
         "--skip-when-version-unchanged-vs",
         metavar="GIT_REV",
         default="",
@@ -210,6 +209,12 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     ns = parser.parse_args([] if argv is None else argv)
+    skip = os.environ.get("SPECFACT_SKIP_PYPI_VERSION_CHECK", "").strip().lower()
+    if not ns.release and skip in {"1", "true", "yes", "on"}:
+        sys.stderr.write(
+            "check_local_version_ahead_of_pypi: skipped (SPECFACT_SKIP_PYPI_VERSION_CHECK)\n",
+        )
+        return 0
 
     root = _repo_root()
     try:
@@ -228,11 +233,15 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 0
 
+    return _check_pypi(local, release=ns.release)
+
+
+def _check_pypi(local: str, *, release: bool) -> int:
     try:
         pypi_latest = fetch_latest_pypi_version()
     except PypiFetchError as exc:
         lenient = os.environ.get("SPECFACT_PYPI_VERSION_CHECK_LENIENT_NETWORK", "").strip().lower()
-        if lenient in {"1", "true", "yes", "on"}:
+        if not release and lenient in {"1", "true", "yes", "on"}:
             sys.stderr.write(
                 f"::warning::{exc} — skipping ahead-of-PyPI check (lenient network).\n",
             )
@@ -243,6 +252,10 @@ def main(argv: list[str] | None = None) -> int:
         sys.stderr.write(f"{exc}\n")
         return 2
 
+    if release and pypi_latest is None:
+        sys.stderr.write(f"check_local_version_ahead_of_pypi: {DEFAULT_PACKAGE} was not found on PyPI.\n")
+        return 2
+
     try:
         ok, message = compare_local_to_pypi_version(local, pypi_latest)
     except ValueError as exc:
@@ -250,6 +263,8 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     sys.stderr.write(f"{message}\n")
+    if release and ok:
+        sys.stdout.write(f"{local}\n")
     return 0 if ok else 1
 
 

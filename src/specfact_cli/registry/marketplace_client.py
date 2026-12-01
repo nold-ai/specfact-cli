@@ -16,7 +16,12 @@ from beartype import beartype
 from icontract import ensure, require
 
 from specfact_cli.common import get_bridge_logger
-from specfact_cli.registry.official_module_cutoff import frozen_archive, frozen_archive_url, frozen_index_url
+from specfact_cli.registry.official_module_cutoff import (
+    frozen_archive,
+    frozen_archive_url,
+    frozen_index_url,
+    project_v2_official_catalog,
+)
 
 
 # Official registry URL template: {branch} is main or dev so specfact-cli and specfact-cli-modules stay in sync.
@@ -237,7 +242,10 @@ def fetch_registry_index(
     content = _load_registry_index_bytes(url, url_str, timeout, logger)
     if content is None:
         return None
-    return _parse_registry_index_payload(content, url, logger)
+    payload = _parse_registry_index_payload(content, url, logger)
+    if url_str == frozen_index_url():
+        project_v2_official_catalog(payload)
+    return payload
 
 
 def _find_registry_index_for_module(

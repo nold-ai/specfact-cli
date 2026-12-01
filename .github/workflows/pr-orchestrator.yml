@@ -9,10 +9,16 @@ on:
     branches: [main, dev]
   schedule:
     - cron: "17 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: Publish the validated Core release to PyPI and GitHub
+        type: boolean
+        default: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event_name == 'workflow_dispatch' && 'manual' || 'ci' }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
 
 permissions:
   contents: read
@@ -39,6 +45,7 @@ jobs:
           fetch-depth: 0
       - uses: dorny/paths-filter@fbd0ab8f3e69293af611ebaee6363fc25e6d187d
         id: filter
+        if: github.event_name != 'schedule' && github.event_name != 'workflow_dispatch'
         with:
           filters: |
             code:
@@ -86,7 +93,7 @@ jobs:
           PR_HEAD_REF="${PR_HEAD_REF:-}"
           PR_BASE_SHA="${PR_BASE_SHA:-}"
           PR_HEAD_SHA="${PR_HEAD_SHA:-}"
-          if [ "$EVENT_NAME" = "schedule" ]; then
+          if [ "$EVENT_NAME" = "schedule" ] || [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             {
               echo "code_changed=true"
               echo "workflow_changed=true"
@@ -1467,7 +1474,13 @@ jobs:
         security-audit,
         dependency-trust,
       ]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' ||
+       (github.event_name == 'workflow_dispatch' && github.ref_protected &&
+        inputs.publish_release && vars.PRODUCTION_PUBLISH_ENABLED == 'true'))
+    outputs:
+      version: ${{ steps.preflight.outputs.version }}
     permissions:
       contents: read
     steps:
@@ -1483,6 +1496,16 @@ jobs:
 
       - name: Set up frozen release dependencies
         uses: ./.github/actions/setup-frozen-python
+
+      - name: Check release version before building
+        id: preflight
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          set -euo pipefail
+          python scripts/check_version_sources.py
+          VERSION=$(python scripts/check_local_version_ahead_of_pypi.py --release)
+          bash .github/workflows/scripts/generate-release-notes.sh "$VERSION" > /dev/null
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
 
       - name: Build package
         run: |
@@ -1517,68 +1540,30 @@ jobs:
     name: Publish to PyPI
     runs-on: ubuntu-latest
     needs: [package-validation]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    outputs:
-      published: ${{ steps.publish.outputs.published }}
-      version: ${{ steps.publish.outputs.version }}
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.ref_protected && inputs.publish_release && vars.PRODUCTION_PUBLISH_ENABLED == 'true'
+    environment: pypi
     permissions:
-      contents: read
+      id-token: write
     steps:
-      - name: Checkout
-        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
-        with:
-          persist-credentials: false
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
-        with:
-          python-version: "3.12"
-
-      - name: Set up frozen publication dependencies
-        uses: ./.github/actions/setup-frozen-python
-
       - name: Download tested package artifact
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
           name: python-package
           path: dist
 
-      - name: Make script executable
-        run: chmod +x .github/workflows/scripts/check-and-publish-pypi.sh
-
-      - name: Check version and publish to PyPI
-        id: publish
-        env:
-          PYPI_API_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
-        run: |
-          ./.github/workflows/scripts/check-and-publish-pypi.sh
-          
-
-      - name: Summary
-        if: always()
-        run: |
-          PUBLISHED="${{ steps.publish.outputs.published }}"
-          VERSION="${{ steps.publish.outputs.version }}"
-
-          {
-            echo "## PyPI Publication Summary"
-            echo "| Parameter | Value |"
-            echo "|-----------|--------|"
-            echo "| Version | $VERSION |"
-            echo "| Published | $PUBLISHED |"
-            
-            if [ "$PUBLISHED" = "true" ]; then
-              echo "| Status | ✅ Published to PyPI |"
-            else
-              echo "| Status | ⏭️ Skipped (version not newer) |"
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Publish tested wheel to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
 
   create-release:
     name: Create GitHub Release
     runs-on: ubuntu-latest
-    needs: [publish-pypi]
-    if: needs.publish-pypi.outputs.published == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [package-validation, publish-pypi]
+    if: >-
+      github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' &&
+      github.ref_protected && inputs.publish_release && vars.PRODUCTION_PUBLISH_ENABLED == 'true'
+    environment: pypi
     permissions:
       contents: write
     steps:
@@ -1586,86 +1571,18 @@ jobs:
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10
         with:
           persist-credentials: false
-          fetch-depth: 0
-
-      - name: Install GitHub CLI
-        run: |
-          type -p curl >/dev/null || (sudo apt update && sudo apt install curl -y)
-          curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg | sudo dd of=/usr/share/keyrings/githubcli-archive-keyring.gpg \
-          && sudo chmod go+r /usr/share/keyrings/githubcli-archive-keyring.gpg \
-          && echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main" | sudo tee /etc/apt/sources.list.d/github-cli.list > /dev/null \
-          && sudo apt update \
-          && sudo apt install gh -y
-
-      - name: Set up Python
-        uses: actions/setup-python@a309ff8b426b58ec0e2a45f0f869d46889d02405
-        with:
-          python-version: "3.12"
-
-      - name: Set up frozen release signing dependencies
-        uses: ./.github/actions/setup-frozen-python
-
-      - name: Make scripts executable
-        run: |
-          chmod +x .github/workflows/scripts/generate-release-notes.sh
-          chmod +x .github/workflows/scripts/create-github-release.sh
-          chmod +x scripts/sign-module.sh
-
-      - name: Sign bundled module manifests (release hardening)
-        env:
-          SPECFACT_MODULE_PRIVATE_SIGN_KEY: ${{ secrets.SPECFACT_MODULE_PRIVATE_SIGN_KEY }}
-          SPECFACT_MODULE_PRIVATE_SIGN_KEY_PASSPHRASE: ${{ secrets.SPECFACT_MODULE_PRIVATE_SIGN_KEY_PASSPHRASE }}
-        run: |
-          if [ -z "${SPECFACT_MODULE_PRIVATE_SIGN_KEY}" ]; then
-            echo "❌ Missing required secret: SPECFACT_MODULE_PRIVATE_SIGN_KEY"
-            exit 1
-          fi
-          if [ -z "${SPECFACT_MODULE_PRIVATE_SIGN_KEY_PASSPHRASE}" ]; then
-            echo "❌ Missing required secret: SPECFACT_MODULE_PRIVATE_SIGN_KEY_PASSPHRASE"
-            exit 1
-          fi
-          python - <<'PY'
-          import beartype
-          import cffi
-          import cryptography
-          import icontract
-          import yaml
-
-          print("✅ signing dependencies available:", yaml.__version__, cryptography.__version__, cffi.__version__, beartype.__version__, icontract.__version__)
-          PY
-          BASE_REF="${{ github.event.before }}"
-          if [ -z "$BASE_REF" ] || [ "$BASE_REF" = "0000000000000000000000000000000000000000" ]; then
-            BASE_REF="HEAD~1"
-          fi
-          git rev-parse --verify "$BASE_REF" >/dev/null 2>&1 || BASE_REF="HEAD~1"
-          echo "Using module-signing base ref: $BASE_REF"
-          python scripts/sign-modules.py --changed-only --base-ref "$BASE_REF" --bump-version patch --payload-from-filesystem
-
-      - name: Get version from PyPI publish step
-        id: get_version
-        run: |
-          # Use version from publish-pypi job output
-          VERSION="${{ needs.publish-pypi.outputs.version }}"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "📦 Version: $VERSION"
 
       - name: Create GitHub Release
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          VERSION="${{ steps.get_version.outputs.version }}"
-          echo "🚀 Creating GitHub release for version $VERSION..."
-          ./.github/workflows/scripts/create-github-release.sh "$VERSION"
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.package-validation.outputs.version }}
+        run: bash .github/workflows/scripts/create-github-release.sh "$VERSION"
 
       - name: Release Summary
-        if: always()
+        env:
+          VERSION: ${{ needs.package-validation.outputs.version }}
         run: |
-          VERSION="${{ steps.get_version.outputs.version }}"
           {
-            echo "## GitHub Release Summary"
-            echo "| Parameter | Value |"
-            echo "|-----------|--------|"
-            echo "| Version | $VERSION |"
-            echo "| Status | ✅ Release created |"
-            echo "| URL | https://github.com/${{ github.repository }}/releases/tag/v${VERSION} |"
+            echo "## GitHub Release"
+            echo "[Release ${VERSION}](${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/releases/tag/v${VERSION})"
           } >> "$GITHUB_STEP_SUMMARY"

@@ -223,8 +223,9 @@ def _module_dependency_closure(modules_repo: Path) -> tuple[str, ...]:
 
 
 def _build_local_registry(workspace: Path, modules_repo: Path) -> Path:
+    from specfact_cli.registry.marketplace_client import _download_bytes_from_url
     from specfact_cli.registry.module_installer import _extract_marketplace_archive
-    from specfact_cli.registry.official_module_cutoff import _inventory, frozen_archive
+    from specfact_cli.registry.official_module_cutoff import _inventory, frozen_archive, frozen_archive_url
 
     registry = workspace / "local-registry"
     modules_dir = registry / "modules"
@@ -239,8 +240,10 @@ def _build_local_registry(workspace: Path, modules_repo: Path) -> Path:
             raise RuntimeError(f"Invalid module version in cutoff inventory: {module_id} {version!r}")
         bundle_name = module_id.split("/", 1)[1]
         archive_path = modules_dir / f"{bundle_name}-{version}.tar.gz"
-        original = modules_repo / "registry" / "modules" / archive_path.name
-        data = original.read_bytes()
+        if "candidate_ref" in expected:
+            data = _download_bytes_from_url(frozen_archive_url(module_id, version), timeout=30)
+        else:
+            data = (modules_repo / "registry" / "modules" / archive_path.name).read_bytes()
         if hashlib.sha256(data).hexdigest() != expected["archive"]:
             raise RuntimeError(f"Smoke fixture archive does not match the release cutoff: {module_id} {version}")
         archive_path.write_bytes(data)
@@ -326,27 +329,13 @@ def _frozen_runtime_env(env: dict[str, str], constraints: Path) -> dict[str, str
     return env
 
 
-def _create_isolated_runtime_launcher(name: str, workspace: Path, modules_repo: Path | None = None) -> list[str]:
-    venv_dir = workspace / "runtime-venv"
-    python = _create_runtime_venv(venv_dir)
-    if name == "direct":
-        return [str(python), "-m", "specfact_cli.cli"]
-    env = _frozen_runtime_env(os.environ.copy(), workspace / "frozen-runtime-constraints.txt")
-    if modules_repo is not None:
-        env["SPECFACT_SMOKE_MODULES_REPO"] = str(modules_repo)
-    _seed_frozen_module_dependencies(workspace, env)
-    _run(
-        [str(python), "-m", "pip", "install", "--no-deps", "--no-build-isolation", "-e", str(REPO_ROOT)],
-        cwd=REPO_ROOT,
-        env=env,
-        timeout=180,
-    )
-    return [str(venv_dir / ("Scripts/specfact.exe" if os.name == "nt" else "bin/specfact"))]
-
-
-def _launcher_command(name: str, workspace: Path, modules_repo: Path | None = None) -> list[str]:
+def _launcher_command(name: str, workspace: Path) -> list[str]:
     if name in {"direct", "console"}:
-        return _create_isolated_runtime_launcher(name, workspace, modules_repo)
+        venv_dir = workspace / "runtime-venv"
+        python = _create_runtime_venv(venv_dir)
+        if name == "direct":
+            return [str(python), "-m", "specfact_cli.cli"]
+        return [str(venv_dir / ("Scripts/specfact.exe" if os.name == "nt" else "bin/specfact"))]
     if name == "hatch-source":
         hatch_launcher = _hatch_launcher_python_and_site()
         if hatch_launcher is not None:
@@ -541,7 +530,7 @@ def _frozen_dependency_closure(roots: set[str]) -> set[str]:
     return selected
 
 
-def _seed_frozen_module_dependencies(workspace: Path, env: dict[str, str]) -> None:
+def _seed_frozen_module_dependencies(workspace: Path, env: dict[str, str], staged_modules: Path) -> None:
     """Materialize the reviewed frozen graph inside the workspace-owned child."""
     python = workspace / "runtime-venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     seed_env = env.copy()
@@ -571,7 +560,7 @@ def _seed_frozen_module_dependencies(workspace: Path, env: dict[str, str]) -> No
         timeout=180,
     )
 
-    _download_frozen_marketplace_wheels(workspace, python, seed_env)
+    _download_frozen_marketplace_wheels(workspace, python, seed_env, staged_modules)
 
 
 @beartype
@@ -606,14 +595,12 @@ def _sync_frozen_child(uv: str, workspace: Path, python: Path, seed_env: dict[st
 
 @beartype
 @ensure(lambda result: result is None, "wheel download must return None")
-def _download_frozen_marketplace_wheels(workspace: Path, python: Path, seed_env: dict[str, str]) -> None:
-    """Authenticate manifests and download only their exported, hash-verified wheels."""
-    modules_repo = _resolve_modules_repo(
-        seed_env.get("SPECFACT_SMOKE_MODULES_REPO") or seed_env.get("SPECFACT_MODULES_REPO")
-    )
-    _verify_smoke_fixture(modules_repo)
+def _download_frozen_marketplace_wheels(
+    workspace: Path, python: Path, seed_env: dict[str, str], staged_modules: Path
+) -> None:
+    """Download only hash-pinned wheels for the verified staged manifests."""
     requirements = workspace / "frozen-marketplace-requirements.txt"
-    _write(requirements, _frozen_marketplace_requirements(modules_repo))
+    _write(requirements, _frozen_marketplace_requirements(staged_modules))
     wheels = workspace / "frozen-wheels"
     wheels.mkdir()
     seed_env["PIP_CACHE_DIR"] = str(workspace.parents[1] / "frozen-pip-cache")
@@ -644,13 +631,21 @@ def _download_frozen_marketplace_wheels(workspace: Path, python: Path, seed_env:
 def _smoke_launcher(name: str, workspace: Path, demo: Path, index_path: Path, modules_repo: Path) -> None:
     home = workspace / f"home-{name}"
     home.mkdir(parents=True)
-    cli = _launcher_command(name, workspace / f"launcher-{name}", modules_repo)
+    launcher_workspace = workspace / f"launcher-{name}"
+    cli = _launcher_command(name, launcher_workspace)
     env = _build_launcher_env(name, home, index_path, modules_repo)
 
     if name in {"direct", "console"}:
         _write(demo / ".pip-tools.toml", "[tool.pip-tools]\nemit-options = false\n")
-    if name == "direct":
-        _seed_frozen_module_dependencies(workspace / f"launcher-{name}", env)
+        _seed_frozen_module_dependencies(launcher_workspace, env, index_path.parent / "staging")
+    if name == "console":
+        python = launcher_workspace / "runtime-venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        _run(
+            [str(python), "-m", "pip", "install", "--no-deps", "--no-build-isolation", "-e", str(REPO_ROOT)],
+            cwd=REPO_ROOT,
+            env=env,
+            timeout=180,
+        )
     _install_marketplace_modules(cli, demo, env)
     _assert_module_list_contains(_run([*cli, "module", "list"], cwd=demo, env=env))
 

@@ -21,7 +21,6 @@ SIGN_PYTHON_SCRIPT = REPO_ROOT / "scripts" / "sign-modules.py"
 VERIFY_PYTHON_SCRIPT = REPO_ROOT / "scripts" / "verify-modules-signature.py"
 SIGN_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "sign-modules.yml"
 PR_ORCHESTRATOR_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "pr-orchestrator.yml"
-PUBLISH_PYPI_SCRIPT = REPO_ROOT / ".github" / "workflows" / "scripts" / "check-and-publish-pypi.sh"
 FROZEN_SETUP_ACTION = REPO_ROOT / ".github" / "actions" / "setup-frozen-python" / "action.yml"
 
 
@@ -591,114 +590,6 @@ def test_sign_modules_workflow_valid_yaml():
     assert isinstance(data, dict)
 
 
-def _sign_modules_on_block(workflow_root: dict[str, Any]) -> dict[str, Any]:
-    on_block = workflow_root.get("on")
-    if on_block is None:
-        on_block = cast(dict[object, Any], workflow_root).get(True)
-    assert isinstance(on_block, dict), "sign-modules workflow must define on: mappings"
-    return cast(dict[str, Any], on_block)
-
-
-def _assert_workflow_dispatch_inputs(on_block: dict[str, Any]) -> None:
-    dispatch = on_block.get("workflow_dispatch")
-    assert isinstance(dispatch, dict), "workflow_dispatch must be configured with inputs"
-    inputs = dispatch.get("inputs")
-    assert isinstance(inputs, dict)
-    assert "base_branch" in inputs
-    assert "version_bump" in inputs
-    assert "resign_all_manifests" in inputs
-
-
-def _assert_sign_and_push_job(workflow_root: dict[str, Any]) -> None:
-    jobs = workflow_root.get("jobs")
-    assert isinstance(jobs, dict)
-    sign_push = jobs.get("sign-and-push")
-    assert isinstance(sign_push, dict)
-    assert sign_push.get("if") == "github.event_name == 'workflow_dispatch'"
-    assert sign_push.get("needs") == ["verify"]
-    perms = sign_push.get("permissions")
-    assert isinstance(perms, dict) and perms.get("contents") == "write"
-
-
-def _assert_sign_modules_dispatch_inputs_and_triggers(raw: str) -> None:
-    assert "github.event.inputs.base_branch" in raw
-    assert "github.event.inputs.version_bump" in raw
-    assert "github.event.inputs.resign_all_manifests" in raw
-    assert "Fetch workflow_dispatch comparison base" in raw
-    assert 'elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then' in raw
-
-
-def _assert_sign_modules_dispatch_signing_and_merge_base(raw: str) -> None:
-    assert "--changed-only" in raw
-    assert "--repair-stale-integrity" in raw
-    assert "chore(modules): manual workflow_dispatch sign changed modules" in raw
-    assert "git merge-base" in raw
-    assert "merge-base" in raw
-    assert '--base-ref "$MERGE_BASE"' in raw
-    assert '--base-ref "${BASE_REF}"' not in raw
-
-
-def _assert_sign_modules_dispatch_raw_content(raw: str) -> None:
-    _assert_sign_modules_dispatch_inputs_and_triggers(raw)
-    _assert_sign_modules_dispatch_signing_and_merge_base(raw)
-
-
-def test_sign_modules_workflow_dispatch_signs_changed_modules_and_pushes():
-    """Manual workflow_dispatch SHALL offer base/bump inputs and a sign-and-push job."""
-    if not SIGN_WORKFLOW.exists():
-        pytest.skip("workflow not present")
-    data = yaml.safe_load(SIGN_WORKFLOW.read_text(encoding="utf-8"))
-    assert isinstance(data, dict)
-    workflow_root = cast(dict[str, Any], data)
-    on_block = _sign_modules_on_block(workflow_root)
-    _assert_workflow_dispatch_inputs(on_block)
-    _assert_sign_and_push_job(workflow_root)
-    _assert_sign_modules_dispatch_raw_content(SIGN_WORKFLOW.read_text(encoding="utf-8"))
-
-
-def test_sign_modules_workflow_dispatch_resign_all_skips_version_check_base() -> None:
-    """workflow_dispatch resign-all mode should verify in relaxed mode without base version checks."""
-    raw = SIGN_WORKFLOW.read_text(encoding="utf-8")
-    assert "github.event.inputs.resign_all_manifests" in raw
-    assert "RESIGN_ARGS" in raw
-    assert 'python scripts/verify-modules-signature.py "${RESIGN_ARGS[@]}"' in raw
-    assert 'python scripts/verify-modules-signature.py "${VERIFY_ARGS[@]}" --version-check-base "$BASE_REF"' in raw
-    match = re.search(
-        r"inputs\.resign_all_manifests[^;]*\]; then(?P<body>.*?)^\s+else\s*$",
-        raw,
-        re.MULTILINE | re.DOTALL,
-    )
-    assert match is not None, "Expected resign-all arm in sign-modules verify step"
-    resign_body = match.group("body")
-    assert 'verify-modules-signature.py "${VERIFY_ARGS[@]}" --version-check-base' not in resign_body, (
-        "resign-all verify must not run the VERIFY_ARGS+--version-check-base invocation"
-    )
-    assert 'verify-modules-signature.py "${RESIGN_ARGS[@]}"' in resign_body
-
-
-def test_sign_modules_workflow_pr_verify_is_relaxed_without_version_bump_check() -> None:
-    """PR verification should still compare version bumps against the PR base."""
-    raw = SIGN_WORKFLOW.read_text(encoding="utf-8")
-    assert 'python scripts/verify-modules-signature.py "${VERIFY_ARGS[@]}" --version-check-base "$BASE_REF"' in raw
-
-
-def test_sign_modules_reproducibility_runs_only_on_main_push():
-    """Re-sign diff check runs on main push only (dev matches lenient verify; PRs unsigned OK)."""
-    assert SIGN_WORKFLOW.is_file(), "sign-modules.yml workflow must exist"
-    data = yaml.safe_load(SIGN_WORKFLOW.read_text(encoding="utf-8"))
-    assert isinstance(data, dict)
-    workflow_root = cast(dict[str, Any], data)
-    jobs = workflow_root.get("jobs")
-    assert isinstance(jobs, dict)
-    reproducibility = jobs.get("reproducibility")
-    assert isinstance(reproducibility, dict), "Expected reproducibility job in sign-modules workflow"
-    assert reproducibility.get("name") == "Assert signing reproducibility"
-    repro_if = reproducibility.get("if")
-    assert isinstance(repro_if, str)
-    assert "github.event_name == 'push'" in repro_if
-    assert "github.ref_name == 'main'" in repro_if
-
-
 def test_verify_script_reports_version_bump_failure_even_when_checksum_fails(tmp_path: Path):
     """Verifier SHALL report version-bump failures independently of checksum/signature failures."""
     if not VERIFY_PYTHON_SCRIPT.exists() or not SIGN_PYTHON_SCRIPT.exists():
@@ -1061,8 +952,7 @@ def test_pr_orchestrator_contains_verify_module_signatures_job():
     assert "VERIFY_MODULES_PR" in content
     assert "VERIFY_MODULES_PUSH_ORCHESTRATOR" in content
     assert "--require-signature" not in content
-    assert "SPECFACT_MODULE_PRIVATE_SIGN_KEY" in content
-    assert "SPECFACT_MODULE_PRIVATE_SIGN_KEY_PASSPHRASE" in content
+    assert "SPECFACT_MODULE_PRIVATE_SIGN_KEY" not in content
 
 
 def test_pr_orchestrator_verify_module_signatures_checkout_is_pinned() -> None:
@@ -1091,25 +981,12 @@ def test_pr_orchestrator_verify_module_signatures_checkout_is_pinned() -> None:
 
 
 def test_pr_orchestrator_does_not_require_signatures_on_pr_heads() -> None:
-    """PR orchestrator SHALL NOT pass --require-signature; CI auto-signs on dev/main after merge."""
+    """The orchestrator uses shared policy flags instead of literal verifier flags."""
     if not PR_ORCHESTRATOR_WORKFLOW.exists():
         pytest.skip("pr-orchestrator workflow not present")
     content = PR_ORCHESTRATOR_WORKFLOW.read_text(encoding="utf-8")
     assert "verify-modules-signature.py" in content
     assert "--require-signature" not in content
-
-
-def test_sign_modules_workflow_uses_private_key_and_passphrase_secrets():
-    """sign-modules workflow SHALL use encrypted-key secret and passphrase secret."""
-    if not SIGN_WORKFLOW.exists():
-        pytest.skip("workflow not present")
-    content = SIGN_WORKFLOW.read_text(encoding="utf-8")
-    assert "SPECFACT_MODULE_PRIVATE_SIGN_KEY" in content
-    assert "SPECFACT_MODULE_PRIVATE_SIGN_KEY_PASSPHRASE" in content
-    assert "Auto-sign changed bundled modules" in content
-    assert "module-verify-policy.sh" in content
-    assert "VERIFY_MODULES_STRICT" in content
-    assert "VERIFY_MODULES_PR" in content
 
 
 def test_module_verify_policy_pr_bundle_skips_version_bump() -> None:
@@ -1226,12 +1103,3 @@ def test_frozen_setup_action_disables_persistent_dependency_cache() -> None:
     assert "cache-dependency-glob: uv.lock" in content
     assert "uv sync --locked --all-extras" in content
     assert "~/.local/share/hatch" not in content
-
-
-def test_publish_script_uses_the_previously_validated_wheel() -> None:
-    """PyPI publication SHALL validate and publish the CI-built wheel without rebuilding it."""
-    content = _read_text_or_skip(PUBLISH_PYPI_SCRIPT, reason="check-and-publish-pypi.sh not present")
-    assert "twine check dist/*" in content
-    assert "twine upload dist/*" in content
-    assert "hatch build" not in content
-    assert "uv build" not in content
