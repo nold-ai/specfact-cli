@@ -1,0 +1,33 @@
+schema_version: '2'
+x-maturity: planned
+requirements:
+  openspec:architecture-01-solution-layer:data-models:projectbundle-extension:
+    rationale: Review optional architecture context without changing existing ProjectBundle support.
+    stakeholder_refs:
+      - nold-ai/specfact-cli#240
+    touchpoints:
+      - id: data-models-spec
+        kind: config_file
+        locator: openspec/changes/architecture-01-solution-layer/specs/data-models/spec.md
+    verification_cases:
+      - case_id: projectbundle-extension-inspection
+        scenario_id: projectbundle-extension
+        method: inspection
+        intent: Inspect the preserved ProjectBundle scenarios and the two optional architecture scenarios.
+        observable: Archive preserves legacy bundle behavior and optional source and association records.
+  openspec:architecture-01-solution-layer:solution-architecture:solution-architecture:
+    rationale: Review the boundary for importing approved architecture context.
+    stakeholder_refs:
+      - nold-ai/specfact-cli#240
+    touchpoints:
+      - id: solution-architecture-spec
+        kind: config_file
+        locator: openspec/changes/architecture-01-solution-layer/specs/solution-architecture/spec.md
+    verification_cases:
+      - case_id: solution-architecture-inspection
+        scenario_id: solution-architecture
+        method: inspection
+        intent: Inspect source identity, missing associations, and scope boundaries.
+        observable: >-
+          Archive preserves the optional import and evidence scope and leaves
+          generation and analyzer integration downstream.
