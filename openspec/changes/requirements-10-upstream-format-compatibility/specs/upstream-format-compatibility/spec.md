@@ -1,26 +1,54 @@
+## Purpose
+
+Define supported native artifact profiles and failure-atomic import for OpenSpec and Spec Kit sources.
+
 ## ADDED Requirements
 
 ### Requirement: Pinned upstream artifact profiles
 
-The `upstream-format-compatibility` capability SHALL consume the existing `openspec-speckit-evidence-adapter` [native source readiness requirement](../../../requirements-04-upstream-source-readiness/specs/openspec-speckit-evidence-adapter/spec.md) from `requirements-04-upstream-source-readiness` (#648). That prerequisite SHALL be integrated before implementation and archived into the canonical base capability before this separate capability is archived. Effective-profile recognition SHALL preserve the base contract's zero-record error results, structured diagnostics and byte-for-byte source preservation.
+Integrate #648 readiness before implementation and archive it canonically first. Preserve zero-record errors, structured
+diagnostics and source bytes. Test pinned Spec Kit v0.12.18/v1.1.0 and supported OpenSpec fixtures with tag/commit,
+paths and digests.
 
-The adapter SHALL test pinned Spec Kit v1.1.0 fixtures alongside retained v0.12.18 and supported OpenSpec fixtures. Fixture metadata SHALL identify upstream tag/commit, artifact paths and content digests. Support SHALL be evaluated from the effective artifact profile, including enabled known extensions and template resolution, rather than inferred from Markdown or a claimed CLI version. The supported profile allowlist SHALL be explicit and versioned; unknown or unsupported custom profiles SHALL be rejected with an actionable diagnostic.
+Trusted importer settings outside the checkout SHALL select the artifact-only source profile. Version the effective
+profile allowlist. Reject missing or unsupported profiles with actionable diagnostics. Never infer from Markdown or
+CLI claims.
 
 #### Scenario: Legacy input remains supported
 
-- **GIVEN** a retained legacy fixture and a pinned v1.1.0 native fixture
-- **WHEN** each is imported
-- **THEN** both produce expected normalized requirements and readiness findings without rewriting upstream artifacts.
+- **GIVEN** retained Spec Kit v0.12.18, pinned Spec Kit v1.1.0 and supported OpenSpec fixtures
+- **AND** their metadata identifies upstream tags or commits, artifact paths and content digests
+- **WHEN** each is imported using its supported profile and the existing `openspec-speckit-evidence-adapter` readiness contract
+- **THEN** each produces the expected normalized requirements and readiness findings without rewriting upstream artifacts.
+
+#### Scenario: Explicit profile for artifact-only input
+
+- **GIVEN** an artifact-only source with no upstream profile metadata
+- **AND** trusted importer configuration explicitly selects a supported versioned profile for that source
+- **WHEN** profile-aware import runs
+- **THEN** it uses the selected allowlist entry's enabled extensions and resolved templates
+- **AND** it preserves the #648 readiness result and source bytes.
+
+#### Scenario: Artifact-only input has no trusted profile selection
+
+- **GIVEN** an artifact-only source without an explicit profile selection in trusted importer configuration
+- **WHEN** profile-aware import runs, even if the artifacts claim a CLI version or profile
+- **THEN** it returns zero records and a structured diagnostic that tells the caller to select a supported profile
+- **AND** it leaves the source and previously persisted import state unchanged.
 
 #### Scenario: Unknown template override
 
 - **GIVEN** a custom or unresolved template/extension profile
 - **WHEN** native import is requested
-- **THEN** the import rejects the unsupported profile explicitly instead of silently treating it as the default format.
+- **THEN** the import rejects the unsupported profile with an actionable diagnostic instead of using the default format.
 
 ### Requirement: Extension coexistence and atomic import
 
-A supported SpecFact extension that only adds invocation hooks SHALL NOT by its presence invalidate a supported native artifact profile. An extension that alters artifact templates SHALL require a tested effective profile. The caller SHALL consume the base capability's readiness result and complete profile and parse validation before persistence; any profile, parse or readiness failure SHALL leave existing imported state unchanged. Import SHALL remain offline and SHALL NOT execute upstream scripts, fetch templates or rewrite upstream inputs.
+A supported invocation-only SpecFact extension SHALL NOT invalidate a supported profile. A template-altering extension
+SHALL require a tested effective profile. The caller SHALL consume #648 readiness and complete profile and parse
+validation before persistence. A profile, parse, readiness or write failure SHALL preserve prior persisted bytes and
+publish no partial or new output. Import SHALL stay offline and SHALL NOT execute upstream scripts, fetch templates or
+rewrite upstream inputs.
 
 #### Scenario: SpecFact invocation extension coexists
 
@@ -34,3 +62,10 @@ A supported SpecFact extension that only adds invocation hooks SHALL NOT by its 
 - **WHEN** profile, parse or readiness validation fails
 - **THEN** the base readiness contract still returns zero records on any readiness error with its structured diagnostic
 - **AND** no partial replacement or new persisted artifact is produced and the original bytes remain unchanged.
+
+#### Scenario: Failed write preserves published state
+
+- **GIVEN** previously persisted requirements and new input that passes profile, parse and readiness validation
+- **WHEN** a write fails after writing part of the replacement
+- **THEN** the import reports the failure and the previously persisted bytes remain identical
+- **AND** no new or partial replacement becomes visible to readers.
