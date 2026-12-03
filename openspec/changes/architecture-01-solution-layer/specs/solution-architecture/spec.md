@@ -1,26 +1,29 @@
+## Purpose
+
+Carry approved architecture records as optional validation context with source provenance.
+
 ## ADDED Requirements
 
 ### Requirement: Solution Architecture
 
-The system SHALL provide architecture derive, coverage validation, and trace outputs linked to requirements.
+The system SHALL import approved architecture boundaries, component ownership and ADR references as optional context with exact source identity. It SHALL preserve supplied evidence associations and report missing associations as missing evidence. Structural readiness SHALL NOT confer design-quality approval. Architecture generation and Import Linter outcome integration remain downstream.
 
-#### Scenario: Derive architecture from requirements
+#### Scenario: Import approved architecture context
 
-- **GIVEN** `specfact architecture derive --requirements .specfact/requirements/ --interactive`
-- **WHEN** derive completes
-- **THEN** an `.arch.yaml` artifact is created
-- **AND** components and ADR entries reference requirement rules.
+- **GIVEN** existing approved boundary, ownership and ADR records
+- **WHEN** the records are imported as architecture context
+- **THEN** their original source identity and supplied associations are preserved
+- **AND** the upstream records are unchanged.
 
-#### Scenario: Validate architecture coverage
+#### Scenario: A trace association is evidence context
 
-- **GIVEN** requirements and architecture artifacts exist
-- **WHEN** `specfact architecture validate-coverage` runs
-- **THEN** unmapped business rules are reported
-- **AND** missing ADRs for architectural constraints are reported.
+- **GIVEN** an architecture record with an explicit evidence association
+- **WHEN** its context is read
+- **THEN** the association remains distinct from behavioral satisfaction and design-quality approval.
 
-#### Scenario: Trace command exports architecture linkage
+#### Scenario: Architecture evidence association is missing
 
-- **GIVEN** architecture and requirements data
-- **WHEN** `specfact architecture trace --format json` runs
-- **THEN** output includes requirement-to-component-to-ADR mappings
-- **AND** output is consumable by full-chain validation.
+- **GIVEN** an approved architecture record with no requirement or current evidence association
+- **WHEN** the record is imported
+- **THEN** it remains valid optional context and the association is reported as missing
+- **AND** no association is inferred and no claim is made that the behavior is absent.
