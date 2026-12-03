@@ -23,12 +23,12 @@ Approved architecture context SHALL use the existing optional schema extension m
 
 #### Scenario: Query Feature Deltas
 
-- **GIVEN** a project bundle with change tracking
-- **WHEN** `get_feature_deltas(change_name)` is called
-- **THEN** returns list of `FeatureDelta` objects for the specified change
-- **AND** returns empty list if change not found
-- **AND** returns empty list if `change_tracking` is None
-- **AND** handles invalid `change_name` gracefully (returns empty list)
+- **GIVEN** a project bundle with or without change tracking
+- **WHEN** `get_feature_deltas(change_name)` is called with a non-empty change name
+- **THEN** it returns the `FeatureDelta` objects for the specified change
+- **AND** it returns an empty list if no change matches or `change_tracking` is `None`
+- **WHEN** `get_feature_deltas("")` is called
+- **THEN** the call is rejected before change tracking is consulted
 
 #### Scenario: Helper Method - get_active_changes() Detailed Behavior
 
@@ -43,14 +43,16 @@ Approved architecture context SHALL use the existing optional schema extension m
 
 #### Scenario: Helper Method - get_feature_deltas() Detailed Behavior
 
-- **GIVEN** a project bundle with change tracking containing feature deltas
-- **WHEN** `get_feature_deltas(change_name)` is called with valid change name
-- **THEN** returns list of `FeatureDelta` objects for the specified change
-- **AND** preserves order of deltas
-- **WHEN** `get_feature_deltas(change_name)` is called with invalid change name
-- **THEN** returns empty list
-- **WHEN** `get_feature_deltas(change_name)` is called when `change_tracking` is None
-- **THEN** returns empty list
+- **GIVEN** a project bundle that may contain change tracking and feature deltas
+- **WHEN** `get_feature_deltas(change_name)` is called with a non-empty name that matches an existing change
+- **THEN** it returns the `FeatureDelta` objects for that change
+- **AND** it preserves the order of those deltas
+- **WHEN** `get_feature_deltas(change_name)` is called with an unknown non-empty name
+- **THEN** it returns an empty list
+- **WHEN** `get_feature_deltas(change_name)` is called with a non-empty name and `change_tracking` is `None`
+- **THEN** it returns an empty list
+- **WHEN** `get_feature_deltas("")` is called
+- **THEN** the call is rejected before change tracking is consulted
 
 #### Scenario: Preserve bundles without architecture context
 
