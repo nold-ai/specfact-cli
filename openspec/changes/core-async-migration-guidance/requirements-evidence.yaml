@@ -12,10 +12,11 @@ requirements:
       - case_id: core-scan-async-custom-policy-guidance-evidence
         scenario_id: installed-async-migration-diagnostic
         method: test
-        intent: Check the migration command and structured outcomes when a readable custom async policy is rejected.
+        intent: Check the interpreter-bound migration command and structured outcomes after rejection of a readable custom async policy.
         observable: >-
-          The policy fails with exit 2 and structured findings, the diagnostic names the installed command with
-          -E -P, and a built-in run preserves the findings and leaves project files unchanged.
+          The policy fails with exit 2 and structured findings. The diagnostic quotes Core’s absolute Python
+          with -E -P, or gives persistent-install guidance when that path is unavailable. The built-in run
+          preserves the findings and leaves project files unchanged.
         selector:
           runner: pytest
           node_id: tests/unit/analyzers/test_async_migration_guidance.py::test_custom_legacy_policy_reports_the_installed_builtin_command
