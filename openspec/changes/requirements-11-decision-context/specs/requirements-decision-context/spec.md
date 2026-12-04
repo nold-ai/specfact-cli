@@ -1,8 +1,12 @@
+## Purpose
+
+Preserve recorded requirement decisions as optional, versioned context. Keep decision identity separate from legacy plan hashes and imported assertions separate from assurance authority.
+
 ## ADDED Requirements
 
 ### Requirement: Optional versioned decision context
 
-The system SHALL provide a versioned RequirementDecisionContext companion to existing requirement inputs. Version 1 records SHALL retain stable record IDs, typed assumption/clarification-decision kinds, explicit disposition, original source references and source digests, and typed links to requirements, acceptance cases, components or ADRs. It SHALL reuse existing clarification question/answer/integration records rather than create a competing clarification workflow. Owner, review date and falsifying verification links SHALL remain optional in ordinary use. Records SHALL represent explicit source assertions only; unrecorded assumptions SHALL NOT be invented or claimed discovered.
+RequirementDecisionContext SHALL be an optional versioned companion to requirement inputs and reuse clarification questions, answers and integration records. V1 SHALL keep stable IDs, typed assumption or clarification-decision kinds, explicit dispositions, original source refs and digests, and typed requirement, acceptance-case, component or ADR links. Owner, review date and falsifying verification links SHALL be optional ordinarily. Records SHALL contain only explicit source assertions.
 
 #### Scenario: Legacy input has no context
 
@@ -24,7 +28,7 @@ The system SHALL provide a versioned RequirementDecisionContext companion to exi
 
 ### Requirement: Separate decision context identity
 
-Decision-relevant content SHALL have a separately versioned canonical digest over normalized IDs, kinds, dispositions, question/answer or assumption statements, typed links and explicit verification references. Source content digests SHALL bind the imported assertion to its original artifact. Historical session timestamps and other non-decision metadata SHALL NOT change the decision digest unless explicitly selected by policy. Legacy plan hashes SHALL remain unchanged and SHALL continue to exclude clarifications. A changed bound decision or source digest SHALL invalidate reuse of evidence that binds that context; an absent optional context SHALL NOT invalidate ordinary legacy evidence.
+The separate versioned canonical decision digest SHALL cover normalized IDs, kinds, dispositions, Q&A or assumption statements, typed links and explicit verification refs. Source digests SHALL bind assertions to original artifacts. Historic timestamps and non-decision metadata SHALL affect it only by policy selection. Legacy plan hashes SHALL stay unchanged and exclude clarifications. Decision or source digest drift SHALL bar bound reuse. Absent context SHALL preserve ordinary legacy evidence.
 
 #### Scenario: Decision answer changes
 
@@ -46,7 +50,7 @@ Decision-relevant content SHALL have a separately versioned canonical digest ove
 
 ### Requirement: Assertions and assurance authority remain distinct
 
-Imported dispositions and answered_by/owner strings SHALL NOT authenticate approval. Ordinary evaluation SHALL report a touched unresolved recorded assumption as advisory. An explicitly selected assurance policy MAY require resolution, ownership, review date or verification links. Unavailable or ambiguous required evidence SHALL remain UNKNOWN; a reconciled behavioral contradiction SHALL remain FAIL. A trace link SHALL establish association only, not behavioral satisfaction or proof that unmapped behavior is absent.
+Imported dispositions and answered_by/owner strings SHALL NOT authenticate approval. Ordinary feedback SHALL mark touched unresolved recorded assumptions advisory. Explicitly selected assurance policy MAY require resolution, ownership, review date or verification links. Unavailable or ambiguous required evidence SHALL stay UNKNOWN. Reconciled behavioral contradictions SHALL stay FAIL. Trace links SHALL establish association only and SHALL NOT prove satisfaction or absence of unmapped behavior.
 
 #### Scenario: Unresolved ordinary assumption
 
