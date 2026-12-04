@@ -744,7 +744,7 @@ def _legacy_policy_diagnostic(root: Path, policy: Path) -> str | None:
     except OSError:
         return "Could not read the legacy async policy."
     if digest != LEGACY_PACK_SHA256:
-        return "Custom Semgrep async rules require migration. Run the built-in checks explicitly with 'hatch run scan'."
+        return "Custom Semgrep async rules require migration. Run the built-in checks explicitly with 'python -m specfact_cli.analyzers.async_checks .'."
     return None
 
 
