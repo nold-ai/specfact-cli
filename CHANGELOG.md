@@ -10,6 +10,14 @@ All notable changes to this project will be documented in this file.
 
 ---
 
+## [0.56.3] - 2026-12-04
+
+### Fixed
+
+- Show the installed async-checks command when custom legacy Semgrep async rules require migration.
+
+---
+
 ## [0.56.1] - 2026-12-01
 
 ### Security

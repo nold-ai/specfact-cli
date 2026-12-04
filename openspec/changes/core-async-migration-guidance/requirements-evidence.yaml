@@ -1,0 +1,21 @@
+schema_version: '2'
+requirements:
+  ? openspec:core-async-migration-guidance:core-async-migration-guidance:installed-async-migration-diagnostic
+  : rationale: Verify the installed recovery command for a rejected custom legacy async policy.
+    stakeholder_refs:
+      - nold-ai/specfact-cli#797
+    touchpoints:
+      - id: installed-async-migration-diagnostic-spec
+        kind: config_file
+        locator: openspec/changes/core-async-migration-guidance/specs/core-async-migration-guidance/spec.md
+    verification_cases:
+      - case_id: core-scan-async-custom-policy-guidance-evidence
+        scenario_id: installed-async-migration-diagnostic
+        method: test
+        intent: Check the migration command and structured outcomes when a readable custom async policy is rejected.
+        observable: >-
+          The policy fails with exit 2 and structured findings, the diagnostic names the installed command with
+          -E -P, and a built-in run preserves the findings and leaves project files unchanged.
+        selector:
+          runner: pytest
+          node_id: tests/unit/analyzers/test_async_migration_guidance.py::test_custom_legacy_policy_reports_the_installed_builtin_command
