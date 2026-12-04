@@ -49,7 +49,7 @@ def test_custom_legacy_policy_reports_the_installed_builtin_command(tmp_path: Pa
     assert json.loads(explicit.stdout) == {**report, "diagnostics": []}
     assert source.read_bytes() == source_bytes
     assert policy.read_bytes() == policy_bytes
-    assert "python -m specfact_cli.analyzers.async_checks ." in diagnostic["message"]
+    assert "python -E -P -m specfact_cli.analyzers.async_checks ." in diagnostic["message"]
     assert "hatch run scan" not in diagnostic["message"]
 
 
