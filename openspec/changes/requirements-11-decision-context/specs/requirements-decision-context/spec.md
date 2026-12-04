@@ -6,7 +6,7 @@ Preserve recorded requirement decisions as optional, versioned context. Keep dec
 
 ### Requirement: Optional versioned decision context
 
-RequirementDecisionContext SHALL be an optional versioned companion to requirement inputs and reuse clarification questions, answers and integration records. V1 SHALL keep stable IDs, typed assumption or clarification-decision kinds, explicit dispositions, original source refs and digests, and typed requirement, acceptance-case, component or ADR links. Owner, review date and falsifying verification links SHALL be optional ordinarily. Records SHALL contain only explicit source assertions.
+Inputs SHALL support optional versioned RequirementDecisionContext. Reuse existing clarification Q&A/integration records with no competing workflow. V1 SHALL use stable IDs, assumption/clarification-decision types, explicit disposition, original source refs/digests and typed requirement/acceptance-case/component/ADR links. Record only explicit source assertions. Never invent or claim to discover unrecorded assumptions. Ordinary use MAY omit owner, review date and falsifying verification links.
 
 #### Scenario: Legacy input has no context
 
@@ -50,7 +50,7 @@ The separate versioned canonical decision digest SHALL cover normalized IDs, kin
 
 ### Requirement: Assertions and assurance authority remain distinct
 
-Imported dispositions and answered_by/owner strings SHALL NOT authenticate approval. Ordinary feedback SHALL mark touched unresolved recorded assumptions advisory. Explicitly selected assurance policy MAY require resolution, ownership, review date or verification links. Unavailable or ambiguous required evidence SHALL stay UNKNOWN. Reconciled behavioral contradictions SHALL stay FAIL. Trace links SHALL establish association only and SHALL NOT prove satisfaction or absence of unmapped behavior.
+Imported dispositions and answered_by/owner text SHALL NOT authenticate approval. Ordinary evaluation SHALL report touched unresolved recorded assumptions as nonblocking advisories. Explicitly selected assurance policy MAY require resolution, ownership, review date or verification links. Unavailable or ambiguous required evidence SHALL stay UNKNOWN. Reconciled behavioral contradictions SHALL stay FAIL. Trace links SHALL show only association, never satisfaction or absence of unmapped behavior.
 
 #### Scenario: Unresolved ordinary assumption
 
