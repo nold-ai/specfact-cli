@@ -38,3 +38,16 @@ The 41 neighboring analyzer controls passed separately.
 The local JUnit SHA-256 is
 `6e811d260e4d92ea3196c3b09fcfead805d4e029bb0f42b18c9b575b341103d5`.
 Fresh hosted RED evidence remains a separate check.
+
+## Passing after the installed-interpreter guidance fix
+
+On 5 December 2026 (CET), the unchanged mapped selector passed after applying
+the reviewed installed-interpreter fix. All 41 neighboring analyzer checks
+passed. A fresh macOS wheel install in a virtual environment with spaces and
+an apostrophe in its path ran the emitted command from an external project.
+The invalid policy returned exit 2, the built-in command returned exit 0 with
+the same finding, and the project files remained unchanged.
+
+The local passing JUnit SHA-256 is
+`deeeb2b4b3a2c6169cfddabf6d7f52356936ff9ba1e78e393b21d24f12769036`.
+The hosted before-and-after proof is checked separately on #828.
