@@ -7,6 +7,7 @@ import ast
 import hashlib
 import json
 import os
+import shlex
 import sys
 import tokenize
 from collections.abc import Iterator, Sequence
@@ -744,8 +745,26 @@ def _legacy_policy_diagnostic(root: Path, policy: Path) -> str | None:
     except OSError:
         return "Could not read the legacy async policy."
     if digest != LEGACY_PACK_SHA256:
-        return "Custom Semgrep async rules require migration. Run the built-in checks explicitly with 'hatch run scan'."
+        return _installed_async_recovery_message()
     return None
+
+
+def _installed_async_recovery_message() -> str:
+    """Format the recovery command for the shell on the current platform."""
+    heading = "Custom Semgrep async rules require migration."
+    fallback = "Use a persistent Core installation if this Python environment is unavailable."
+    executable = sys.executable
+    if not executable or not Path(executable).is_absolute() or any(char in executable for char in "\x00\r\n"):
+        return f"{heading} {fallback}"
+
+    arguments = "-E -P -m specfact_cli.analyzers.async_checks ."
+    if os.name == "nt":
+        # PowerShell treats typographic single quotes as delimiters too.
+        quoted = executable.translate(str.maketrans({quote: quote * 2 for quote in "'‘’‚‛"}))
+        shell, command = "PowerShell", f"& '{quoted}' {arguments}"
+    else:
+        shell, command = "a POSIX shell", f"{shlex.quote(executable)} {arguments}"
+    return f"{heading} From the project root, run in {shell}:\n{command}\n{fallback}"
 
 
 def main() -> int:
