@@ -51,8 +51,9 @@ def test_custom_legacy_policy_reports_the_installed_builtin_command(tmp_path: Pa
     )
     assert explicit.returncode == 0, explicit.stderr
     assert json.loads(explicit.stdout) == {**report, "diagnostics": []}
+    _check_missing_interpreter_guidance(legacy_path, tmp_path, env, report, str(tmp_path / "missing Python"))
     _assert_recovery_command(diagnostic["message"])
-    _check_missing_interpreter_guidance(legacy_path, tmp_path, env, report)
+    _check_missing_interpreter_guidance(legacy_path, tmp_path, env, report, "")
     assert source.read_bytes() == source_bytes
     assert policy.read_bytes() == policy_bytes
 
@@ -74,13 +75,15 @@ def _assert_recovery_command(message: str) -> None:
 
 
 def _check_missing_interpreter_guidance(
-    legacy_path: Path, cwd: Path, env: dict[str, str], report: dict[str, Any]
+    legacy_path: Path, cwd: Path, env: dict[str, str], report: dict[str, Any], unavailable_executable: str
 ) -> None:
     result = subprocess.run(
         [
             sys.executable,
             "-c",
-            "import runpy, sys; sys.executable = ''; runpy.run_module(sys.argv.pop(1), run_name='__main__')",
+            "import runpy, sys; sys.executable = sys.argv.pop(1); "
+            "runpy.run_module(sys.argv.pop(1), run_name='__main__')",
+            unavailable_executable,
             ANALYZER_MODULE,
             "--legacy-config",
             legacy_path.as_posix(),
