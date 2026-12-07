@@ -1,0 +1,25 @@
+schema_version: '2'
+requirements:
+  openspec:fix-frozen-filelock-4-3-3:dep-license-gate:frozen-filelock-advisory-remediation:
+    rationale: Bind the reviewed filelock release and artifact hashes across both authoritative frozen inputs.
+    stakeholder_refs:
+      - nold-ai/specfact-cli#747
+    touchpoints:
+      - id: filelock-lock
+        kind: config_file
+        locator: uv.lock
+      - id: filelock-export
+        kind: config_file
+        locator: requirements/ci/locked.txt
+      - id: filelock-pin-test
+        kind: test
+        locator: tests/unit/security/test_release_dependency_selection.py
+    verification_cases:
+      - case_id: FILELOCK-FROZEN-4-3-3
+        scenario_id: frozen-filelock-advisory-remediation
+        method: test
+        intent: Keep both frozen inputs on the reviewed official filelock release.
+        observable: Both inputs select official filelock 4.3.3 with equal nonempty valid SHA-256 artifact sets.
+        selector:
+          runner: pytest
+          node_id: tests/unit/security/test_release_dependency_selection.py::test_reviewed_tooling_versions_match_frozen_export[filelock-4.3.3]
