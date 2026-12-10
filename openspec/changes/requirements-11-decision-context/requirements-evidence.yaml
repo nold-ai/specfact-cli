@@ -17,6 +17,17 @@ requirements:
         observable: Strict OpenSpec validation retains the requirement and scenarios. Planning
           inspection only; tests, implementation and signed producer acceptance remain
           pending.
+      - case_id: normalize-adr-decision-without-test-links
+        scenario_id: optional-versioned-decision-context
+        method: test
+        intent: Normalize one explicit v1 ADR clarification with component and ADR links and no test link.
+        observable: >
+          The requirement remains valid without error diagnostics and retains the supplied decision ID,
+          disposition, question and answer, source reference and digest, and exact typed component
+          and ADR links. Normalization adds no test link.
+        selector:
+          runner: pytest
+          node_id: tests/unit/requirements/test_context_adapter.py::test_normalize_adr_decision_without_test_links
   openspec:requirements-11-decision-context:requirements-decision-context:separate-decision-context-identity:
     rationale: Make the approved planning requirement reviewable without claiming runtime
       evidence.

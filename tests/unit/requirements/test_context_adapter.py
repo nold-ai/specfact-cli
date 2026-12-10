@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from copy import deepcopy
 from pathlib import Path
 from typing import Any, cast
 
@@ -78,6 +79,50 @@ def test_normalize_requirement_records_preserves_valid_records_and_bounds_diagno
     assert [diagnostic.requirement_id for diagnostic in result.diagnostics] == ["REQ-BROKEN", None]
     assert [diagnostic.record_index for diagnostic in result.diagnostics] == [1, 2]
     assert {diagnostic.source_locator for diagnostic in result.diagnostics} == {"fixtures/requirements.yaml"}
+
+
+def test_normalize_adr_decision_without_test_links() -> None:
+    """An explicit ADR decision retains its source and typed links without test evidence."""
+    record = {
+        "schema_version": "1",
+        "requirement_id": "REQ-ADR-001",
+        "title": "Use bounded retries",
+        "sources": [{"source_type": "file", "locator": "requirements.yaml"}],
+        "decision_context": {
+            "schema_version": "1",
+            "records": [
+                {
+                    "record_id": "DEC-ADR-001",
+                    "kind": "clarification_decision",
+                    "disposition": "accepted",
+                    "question": "How should the worker retry?",
+                    "answer": "Use bounded retries.",
+                    "source_refs": [
+                        {
+                            "source_type": "file",
+                            "locator": "docs/adr/ADR-001.md",
+                            "digest": "sha256:2dec515ed1d76dcb1086c8831bd0db00f8f2d176d45fb89942adc3819247cf49",
+                        }
+                    ],
+                    "links": [
+                        {"link_type": "component", "target": "retry-worker"},
+                        {"link_type": "adr", "target": "docs/adr/ADR-001.md"},
+                    ],
+                }
+            ],
+        },
+    }
+    expected_context = deepcopy(record["decision_context"])
+
+    result = normalize_requirement_records([record])
+
+    assert not any(diagnostic.severity == "error" for diagnostic in result.diagnostics)
+    (requirement,) = result.requirements
+    assert requirement.requirement_id == "REQ-ADR-001"
+    assert requirement.model_dump(mode="json").get("decision_context") == expected_context, (
+        "Normalization must retain the supplied v1 ADR decision context"
+    )
+    assert all(link.link_type != RequirementEvidenceLinkType.TEST for link in requirement.evidence_links)
 
 
 def test_normalize_requirement_records_preserves_diagnostics_when_crosshair_loaded(

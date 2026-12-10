@@ -1,0 +1,9 @@
+{
+  "schema_version": "1",
+  "decision": "accepted",
+  "reviewer_id": "djm81",
+  "reviewer_role": "repository owner",
+  "recorded_at": "2026-12-10T21:31:25Z",
+  "reference": "codex://threads/01a233e5-3118-72f2-b6e3-55e6afddb270#01a261dc-a29d-7222-9f45-b00f2841b171",
+  "mapping_digest": "sha256:7f21a8646d04cba18101615b912c3ca8c9901206e83e1305a27661eff89d136f"
+}
