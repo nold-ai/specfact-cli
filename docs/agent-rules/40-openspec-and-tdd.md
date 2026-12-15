@@ -111,6 +111,22 @@ Do not copy script output or wiki bodies into this public tree; commit wiki upda
 
 Record the failing-before and passing-after runs in `openspec/changes/<change-id>/TDD_EVIDENCE.md`. Behavior work is blocked until failing-first evidence exists.
 
+### Planned R09 evidence policy
+
+Follow the evidence rule above until the approved R09 cutover takes effect on the target branch. The
+cutover requires the signed, installed-compatible Requirements module and coordinated Core and
+organization policy activation.
+
+After cutover, use the existing required current-run results for the final signed revision. Keep
+confirmed in-scope review fixes and their regression tests on the same pull request. Keep spec-first
+development and independent review.
+
+When you claim a before-and-after result, use identical approved test and fixture inputs in an
+equivalent test environment. Record the expected assertion failure on the authenticated
+pre-correction snapshot and the ordinary pass on the final signed revision in the PR validation note
+or existing CI artifacts. If reproduction is impractical, record why and the alternative negative
+control. Explicit legacy RED and final requests retain their stricter evidence rules.
+
 ## Archive after merge (mandatory)
 
 - When a change is implemented and merged (or otherwise complete), **finalize it only with the OpenSpec CLI** from the repository root: `openspec archive <change-id>`.
