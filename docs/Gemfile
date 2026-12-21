@@ -10,7 +10,7 @@ gem "jekyll-relative-links", "~> 0.9.1"
 gem "jekyll-sitemap", "~> 1.4"
 # Patched JSON 2.x; JSON 3 migration is deferred until Jekyll supports it.
 # Includes GHSA-9hj4-r449-hfvc / CVE-2026-71847 and the earlier security floor.
-gem "json", ">= 2.21.2", "< 3"
+gem "json", ">= 2.21.2", "< 4"
 
 platforms :mingw, :x64_mingw, :mswin, :jruby do
   gem "tzinfo", ">= 1", "< 3"
