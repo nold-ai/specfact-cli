@@ -26,7 +26,9 @@ tests and historical proof remain part of this change and must be preserved.
 - MODIFY conflicting planning PR #748 and the internal wiki to reflect completed
   #756 work, the selected stack and deferred broader inventory work.
 
-JSON 3 migration and all unrelated dependency upgrades remain deferred. No module
+For the #833 documentation migration, consider the exact JSON 3.3.1 and
+Jekyll 4.3.4 pair, with aligned declarations and policy checks. All unrelated
+dependency upgrades remain deferred. No module
 fixture, security policy, trusted authority, gate relaxation or workflow runtime
 implementation is included. Keep #747 open and do not archive the whole change.
 Close an older duplicate only after verifying its relevant fixes are covered and

@@ -80,14 +80,17 @@ preserve the merged #756 graph and generate coherent frozen lock/export inputs.
 
 ### Requirement: Compatible Documentation Security Stack
 
-The documentation stack SHALL retain Jekyll 4.4.1 and JSON >=2.21.2,<3,
-adopt the selected redirect and feed security fixes and preserve link behavior.
+The #833 documentation stack SHALL use the Jekyll 4.3 patch line and JSON
+>=3.3.1,<4, with reviewed lock entries for Jekyll 4.3.4 and JSON 3.3.1.
+The stack SHALL retain the selected redirect, feed and relative-link fixes and
+preserve root and prefixed site behavior.
 
 #### Scenario: JSON stays on the compatible patched major
 
 - **WHEN** documentation dependency inputs are regenerated
-- **THEN** JSON remains locked at 2.21.2, the declaration excludes JSON 3,
-  and Jekyll remains at 4.4.1 without incidental resolver changes.
+- **THEN** the declarations admit the reviewed JSON 3 and Jekyll 4.3 patch
+  ranges, the lock selects JSON 3.3.1 and Jekyll 4.3.4, and no unrelated
+  dependency resolution changes are accepted.
 
 #### Scenario: Redirect output rejects script targets
 
