@@ -41,5 +41,7 @@ current stack readiness. Keep prior failed/rejected runs and local limitations.
 ## 5. Deferred broader scope
 
 - [ ] 5.1 Refresh #748's full dependency inventory and assess unselected upgrades separately.
-- [ ] 5.2 Design JSON 3 migration once a compatible Jekyll dependency contract is available.
+- [ ] 5.2 Verify the bounded JSON 3.3.1 and Jekyll 4.3.4 migration on
+  existing #833. Check both dependency policy assertions, frozen lock consistency,
+  the established docs plugin checks, and root and prefixed site builds.
 - [ ] 5.3 Archive the entire change with OpenSpec only after all accepted work completes.

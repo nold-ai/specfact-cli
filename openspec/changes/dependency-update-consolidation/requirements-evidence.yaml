@@ -24,7 +24,7 @@ requirements:
           redirect/feed/relative-link probes and full Jekyll root/prefixed builds for each applicable layer.
         observable: >-
           Retain actual failing and passing behavior probes, reviewed artifact hashes, dependency versions
-          and output results; JSON 2.21.2 and Jekyll 4.4.1 remain compatible without incidental graph changes.
+          and output results; JSON 3.3.1 and Jekyll 4.3.4 remain compatible without incidental graph changes.
           Ruby probes and inspection do not substitute for protected native Requirements authority.
   openspec:dependency-update-consolidation:dependency-update-consolidation:caller-owned-jwt-verification-options:
     rationale: caller owned jwt verification options

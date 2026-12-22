@@ -18,11 +18,10 @@ def test_docs_json_gem_uses_the_patched_security_floor() -> None:
     gemfile = (REPO_ROOT / "docs" / "Gemfile").read_text(encoding="utf-8")
     lockfile = (REPO_ROOT / "docs" / "Gemfile.lock").read_text(encoding="utf-8")
 
-    assert 'gem "json", ">= 2.21.2", "< 3"' in gemfile
-    match = re.search(r"^    json \(([^)]+)\)$", lockfile, re.MULTILINE)
-    assert match is not None
-    assert (2, 21, 2) <= tuple(int(part) for part in match.group(1).split(".")) < (3,)
-    assert "    jekyll (4.4.1)" in lockfile
+    assert 'gem "json", ">= 3.3.1", "< 4"' in gemfile
+    assert 'gem "jekyll", "~> 4.3.4"' in gemfile
+    assert re.findall(r"^    json \(([^)]+)\)$", lockfile, re.MULTILINE) == ["3.3.1"]
+    assert re.findall(r"^    jekyll \(([^)]+)\)$", lockfile, re.MULTILINE) == ["4.3.4"]
 
 
 class _DocsCommands(Protocol):

@@ -75,7 +75,8 @@ def test_reviewed_documentation_plugins_are_locked(name: str, version: str) -> N
 
 def test_documentation_json_has_reviewed_floor_and_major_bound() -> None:
     gemfile = (REPO_ROOT / "docs/Gemfile").read_text(encoding="utf-8")
-    assert 'gem "json", ">= 2.21.2", "< 3"' in gemfile
+    assert 'gem "json", ">= 3.3.1", "< 4"' in gemfile
+    assert 'gem "jekyll", "~> 4.3.4"' in gemfile
 
 
 @pytest.mark.parametrize(

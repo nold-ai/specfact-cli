@@ -82,7 +82,11 @@ and the build expectation must agree. Preserve PyJWT 2.15.1, urllib3 2.8.0,
 virtualenv 21.11.0, Semgrep 1.179.0 and python-discovery 1.6.0.
 
 Jekyll 4.4.1 requires JSON ~>2.6. Use >=2.21.2,<3 and retain locked 2.21.2;
-do not take #727's incidental Jekyll downgrade. JSON 3 migration is deferred.
+do not take #727's incidental Jekyll downgrade in that historical slice.
+For #833 only, the proposed pairing intentionally selects Jekyll 4.3.4. The
+Gemfile permits only the reviewed Jekyll 4.3 patch line and JSON >=3.3.1,<4.
+Validate the exact lock, the reviewed plugins, and both site build paths before
+adopting the pair.
 Redirect-from 0.17.0 and feed 0.18.0 release notes identify security fixes even
 where a global advisory record is unavailable. Relative-links 0.9.1 requires
 Ruby >=3.0; the documented Ruby 3.2 build remains supported. Test dangerous and
