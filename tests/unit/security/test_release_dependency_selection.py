@@ -20,7 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
         ("hatchling", "1.32.4"),
         ("urllib3", "2.8.0"),
         ("virtualenv", "21.14.13"),
-        ("filelock", "4.2.1"),
+        ("filelock", "4.3.3"),
         ("msgpack", "1.2.3"),
         ("setuptools", "84.1.0"),
         ("opentelemetry-api", "1.45.2"),

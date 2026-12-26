@@ -1212,6 +1212,79 @@ jobs:
 
       - name: Set up frozen license-check dependencies
         uses: ./.github/actions/setup-frozen-python
+        with:
+          defer-docutils: "true"
+
+      - name: Install and verify the frozen docutils wheel
+        shell: bash
+        env:
+          PR_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python -I - <<'PY'
+          import json
+          import os
+          import re
+          import subprocess
+          import sys
+          import tomllib
+          from importlib.metadata import distributions
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+
+          lock = tomllib.loads(Path("uv.lock").read_text())
+          (package,) = [entry for entry in lock["package"] if entry["name"] == "docutils"]
+          (wheel,) = package["wheels"]
+          version = package["version"]
+          filename = f"docutils-{version}-py3-none-any.whl"
+          url = wheel["url"]
+          digest = wheel["hash"].removeprefix("sha256:")
+          if (
+              package["source"] != {"registry": "https://pypi.org/simple"}
+              or not re.fullmatch(r"[0-9]+(?:\.[0-9]+)+", version)
+              or not re.fullmatch(rf"https://files\.pythonhosted\.org/packages/[a-f0-9/]+/{re.escape(filename)}", url)
+              or wheel["hash"] != f"sha256:{digest}"
+              or not re.fullmatch(r"[a-f0-9]{64}", digest)
+          ):
+              raise SystemExit("The lock must contain one hash-pinned PyPI docutils wheel")
+          if list(distributions(name="docutils")):
+              raise SystemExit("docutils was installed before wheel verification")
+
+          with TemporaryDirectory() as directory:
+              requirements = Path(directory) / "docutils.txt"
+              report = Path(directory) / "install.json"
+              requirements.write_text(f"docutils @ {url} --hash=sha256:{digest}\n")
+              subprocess.run(
+                  [
+                      sys.executable, "-I", "-m", "pip", "--isolated", "install", "--disable-pip-version-check", "--no-index",
+                      "--no-deps", "--require-hashes", "--no-cache-dir", "--report", str(report),
+                      "-r", str(requirements),
+                  ],
+                  check=True,
+              )
+              (install,) = json.loads(report.read_text())["install"]
+
+          (installed,) = list(distributions(name="docutils"))
+          download = install["download_info"]
+          measured = download["archive_info"]["hashes"]["sha256"]
+          if (
+              install["metadata"]["name"].lower() != "docutils"
+              or install["metadata"]["version"] != version
+              or installed.version != version
+              or download["url"] != url
+              or measured != digest
+              or json.loads(installed.read_text("direct_url.json") or "null") != download
+          ):
+              raise SystemExit("The installed docutils wheel diverges from the frozen installer report")
+          print(json.dumps({
+              "wheel": filename,
+              "sha256": measured,
+              "head_sha": os.environ["PR_HEAD_SHA"],
+              "checkout_sha": os.environ["GITHUB_SHA"],
+              "run_id": os.environ["GITHUB_RUN_ID"],
+              "run_attempt": os.environ["GITHUB_RUN_ATTEMPT"],
+          }, sort_keys=True))
+          PY
 
       - name: Install frozen Code Review license scope
         shell: bash

@@ -134,6 +134,24 @@ def _export_certifi_hash(root: Path, version: str, digest: str) -> None:
     assert f"--hash={digest}" in lines[0].split(), "Export omits the selected certifi wheel hash"
 
 
+def test_frozen_inputs_pin_reviewed_docutils_wheel(pytestconfig: pytest.Config) -> None:
+    root = pytestconfig.rootpath
+    version = "0.23.1"
+    wheel_hash = "sha256:08633ce67a7bf227823a363043f0b0e7b6d731e473276349f3a44f5cba39b0e4"
+    lock = tomllib.loads((root / "uv.lock").read_text(encoding="utf-8"))
+    packages = [package for package in lock["package"] if package["name"] == "docutils"]
+    assert len(packages) == 1, "uv.lock must select exactly one docutils distribution"
+    docutils = packages[0]
+    assert docutils["version"] == version, "uv.lock must pin docutils 0.23.1"
+    assert wheel_hash in {wheel["hash"] for wheel in docutils["wheels"]}, "uv.lock omits the reviewed docutils wheel"
+
+    export = (root / "requirements/ci/locked.txt").read_text(encoding="utf-8").replace("\\\n", " ")
+    pins = [line.split() for line in export.splitlines() if line.startswith("docutils==")]
+    assert len(pins) == 1, "The CI export must select exactly one docutils distribution"
+    assert pins[0][0] == f"docutils=={version}", "The CI export must pin docutils 0.23.1"
+    assert f"--hash={wheel_hash}" in pins[0][1:], "The CI export omits the reviewed docutils wheel hash"
+
+
 def test_frozen_certifi_bundle_excludes_compromised_root(tmp_path: Path, pytestconfig: pytest.Config) -> None:
     version, url, digest = _certifi_selection(pytestconfig.rootpath)
     path = _download(url, digest, tmp_path / "certifi.whl")

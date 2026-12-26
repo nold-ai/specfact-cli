@@ -2199,8 +2199,10 @@ jobs:
           if [[ "${FIXED786_ACTIVE}" == "true" ]]; then
             review_source="$(jq -er .head_commit "${RUNNER_TEMP}/fixed786-inputs/observed-origin.json")"
             test "$review_source" = "$(git rev-parse HEAD)"
-            git show "${review_source}:requirements/code-review/requirements.in" | grep -Eq '^pylint==4[.]0[.]9([[:space:]]|$)'
-            git show "${review_source}:requirements/code-review/locked.txt" | grep -Eq '^pylint==4[.]0[.]9([[:space:]]|$)'
+            review_input="$(git show "${review_source}:requirements/code-review/requirements.in")"
+            grep -Eq '^pylint==4[.]0[.]9([[:space:]]|$)' <<< "$review_input"
+            review_input="$(git show "${review_source}:requirements/code-review/locked.txt")"
+            grep -Eq '^pylint==4[.]0[.]9([[:space:]]|$)' <<< "$review_input"
           fi
           trusted_core_root="${RUNNER_TEMP}/trusted-requirements"
           mkdir -p "$trusted_core_root"
@@ -3725,8 +3727,10 @@ jobs:
           if [[ "${FIXED786_ACTIVE}" == "true" ]]; then
             review_source="$(jq -er .head_commit "${RUNNER_TEMP}/fixed786-inputs/observed-origin.json")"
             test "$review_source" = "$(git rev-parse HEAD)"
-            git show "${review_source}:requirements/code-review/requirements.in" | grep -Eq '^pylint==4[.]0[.]9([[:space:]]|$)'
-            git show "${review_source}:requirements/code-review/locked.txt" | grep -Eq '^pylint==4[.]0[.]9([[:space:]]|$)'
+            review_input="$(git show "${review_source}:requirements/code-review/requirements.in")"
+            grep -Eq '^pylint==4[.]0[.]9([[:space:]]|$)' <<< "$review_input"
+            review_input="$(git show "${review_source}:requirements/code-review/locked.txt")"
+            grep -Eq '^pylint==4[.]0[.]9([[:space:]]|$)' <<< "$review_input"
           fi
           trusted_root="${RUNNER_TEMP}/final-trusted-requirements"
           mkdir -p "$trusted_root"

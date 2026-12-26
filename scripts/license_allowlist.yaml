@@ -48,3 +48,14 @@ exceptions:
       that most code and documentation is public domain, with file-level permissive
       licenses for exceptions; this exact mixed metadata is reviewed through 2026-10-22.
     scope: dev-only
+
+  - package: docutils
+    version: "0.23.1"
+    license: BSD License; GNU General Public License (GPL); Public Domain
+    reason: >
+      Development-only through Twine and readme-renderer. The reviewed wheel
+      SHA-256 is 08633ce67a7bf227823a363043f0b0e7b6d731e473276349f3a44f5cba39b0e4.
+      Its license files retain the GPL notice, and the wheel inventory has no
+      rst.el file named in that notice. This classification is limited to the
+      reviewed wheel in the frozen development and CI environments.
+    scope: dev-only
