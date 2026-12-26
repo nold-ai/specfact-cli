@@ -1,0 +1,51 @@
+schema_version: '2'
+requirements:
+  openspec:fix-frozen-docutils-0-23-1:dep-license-gate:exact-frozen-docutils-wheel-for-development:
+    rationale: Bind the frozen development dependency and its proposed license classification to the reviewed docutils wheel.
+    stakeholder_refs:
+      - nold-ai/specfact-cli#747
+    touchpoints:
+      - id: frozen-lock
+        kind: config_file
+        locator: uv.lock
+      - id: frozen-ci-export
+        kind: config_file
+        locator: requirements/ci/locked.txt
+      - id: development-license-classification
+        kind: config_file
+        locator: scripts/license_allowlist.yaml
+    verification_cases:
+      - case_id: DOCUTILS-FROZEN-001
+        scenario_id: exact-frozen-docutils-wheel-for-development
+        method: test
+        intent: >-
+          Check both generated frozen inputs for the exact docutils version and reviewed wheel pin
+          using repository files only. This case covers the scenario Both frozen inputs pin
+          docutils 0.23.1 and the reviewed wheel.
+        observable: >-
+          On the pinned baseline the docutils version assertion reports 0.23 instead of 0.23.1.
+          On the corrected comparison both frozen inputs select 0.23.1 and contain wheel SHA-256
+          08633ce67a7bf227823a363043f0b0e7b6d731e473276349f3a44f5cba39b0e4.
+        selector:
+          runner: pytest
+          node_id: tests/unit/security/test_frozen_dependency_artifacts.py::test_frozen_inputs_pin_reviewed_docutils_wheel
+      - case_id: DOCUTILS-FROZEN-002
+        scenario_id: exact-frozen-docutils-wheel-for-development
+        method: inspection
+        intent: >-
+          Compare the generated dependency graphs and inspect the proposed dev-only classification,
+          formal independent approval, and artifact evidence from the exact trusted frozen CI install.
+        observable: >-
+          The unchanged dependencies retain their frozen versions and artifact hashes. The
+          candidate classifies only docutils 0.23.1 for development, retains the 0.23 row,
+          and leaves runtime and module scope unchanged. The trusted install binds the selected
+          wheel to the reviewed digest and the approval covers the exact classification.
+      - case_id: DOCUTILS-FROZEN-003
+        scenario_id: exact-frozen-docutils-wheel-for-development
+        method: inspection
+        intent: >-
+          Check that the selected artifact evidence can distinguish the reviewed wheel from other
+          or unverified inputs without broadening the classification.
+        observable: >-
+          An sdist, another digest, a missing artifact identity, or only a package name, version,
+          or filename leaves wheel-specific verification incomplete.
