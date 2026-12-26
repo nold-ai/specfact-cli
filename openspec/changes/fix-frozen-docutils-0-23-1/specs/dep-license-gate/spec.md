@@ -27,3 +27,14 @@ The existing 0.23 entry and runtime and module-manifest policy SHALL remain inta
 - **WHEN** the trusted frozen install selects an sdist, a different wheel digest, or produces no verifiable artifact identity
 - **THEN** the wheel-specific verification SHALL remain incomplete
 - **AND** a package name, version, or filename alone SHALL NOT satisfy it
+
+### Requirement: Frozen filelock advisory remediation
+
+The authoritative CI lock and export SHALL select the reviewed official filelock 4.3.3 release and bind its published artifacts to matching SHA-256 hashes.
+
+#### Scenario: Official filelock 4.3.3 is frozen in both inputs
+
+- **GIVEN** GHSA-cx2x-xp53-fq3w affects the previous filelock selection
+- **WHEN** the frozen dependency selection is validated
+- **THEN** the lock SHALL contain one filelock 4.3.3 entry from official PyPI
+- **AND** the CI export SHALL contain one matching filelock 4.3.3 entry with the same nonempty set of valid SHA-256 artifact hashes
