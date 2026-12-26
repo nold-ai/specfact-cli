@@ -1,6 +1,11 @@
 name: Setup frozen Python environment
 description: Install uv and synchronize the checked-in dependency lock without resolver drift.
 
+inputs:
+  defer-docutils:
+    description: Leave docutils installation to the License Compliance Gate's wheel verification step.
+    default: "false"
+
 runs:
   using: composite
   steps:
@@ -19,9 +24,15 @@ runs:
       run: python scripts/check_dependency_trust_exceptions.py
     - name: Synchronize frozen project environment
       shell: bash
+      env:
+        DEFER_DOCUTILS: ${{ inputs.defer-docutils }}
       run: |
         set -euo pipefail
-        uv sync --locked --all-extras
+        sync_args=(--locked --all-extras)
+        if [[ "$DEFER_DOCUTILS" == "true" ]]; then
+          sync_args+=(--no-install-package docutils)
+        fi
+        uv sync "${sync_args[@]}"
         if [ "$RUNNER_OS" = "Windows" ]; then
           venv_bin="${GITHUB_WORKSPACE}/.venv/Scripts"
         else
