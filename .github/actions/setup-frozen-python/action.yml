@@ -28,11 +28,11 @@ runs:
         DEFER_DOCUTILS: ${{ inputs.defer-docutils }}
       run: |
         set -euo pipefail
-        sync_args=(--locked --all-extras)
         if [[ "$DEFER_DOCUTILS" == "true" ]]; then
-          sync_args+=(--no-install-package docutils)
+          uv sync --locked --all-extras --no-install-package docutils
+        else
+          uv sync --locked --all-extras
         fi
-        uv sync "${sync_args[@]}"
         if [ "$RUNNER_OS" = "Windows" ]; then
           venv_bin="${GITHUB_WORKSPACE}/.venv/Scripts"
         else
